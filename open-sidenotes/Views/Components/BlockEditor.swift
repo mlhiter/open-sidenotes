@@ -23,6 +23,21 @@ struct BlockEditor: View {
                 .padding(.horizontal, 32)
                 .padding(.vertical, 24)
             }
+            .dropDestination(for: URL.self) { urls, _ in
+                // Drops in the blank area below the editor append to the note.
+                let files = urls.filter(NoteImages.isImageFile)
+                guard !files.isEmpty, let last = blocks.last as? TextBlock else { return false }
+                do {
+                    let images = NoteImages(directory: FileStorageService.shared.storageDirectory)
+                    let links = try images.importFiles(files)
+                    let separator = last.content.isEmpty || last.content.hasSuffix("\n") ? "" : "\n"
+                    updateTextBlock(at: blocks.count - 1, with: last.content + separator + links)
+                    return true
+                } catch {
+                    NSApp.presentError(error)
+                    return false
+                }
+            }
 
             if showSlashMenu {
                 GeometryReader { geometry in
