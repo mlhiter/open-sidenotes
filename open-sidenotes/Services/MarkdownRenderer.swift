@@ -212,30 +212,21 @@ class MarkdownRenderer {
     }
 
     private func applyLinks(to attributed: NSMutableAttributedString) {
-        // Match [text](url) format
-        let pattern = "\\[([^\\]]+)\\]\\(([^)]+)\\)"
+        // Preserve source offsets for autosave and skip image links handled by NoteTextView.
+        let pattern = #"(?<!!)\[([^\]\r\n]+)\]\(([^)\r\n]+)\)"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
 
         let matches = regex.matches(in: attributed.string, range: NSRange(location: 0, length: attributed.length))
 
-        for match in matches.reversed() {
-            let fullRange = match.range
+        for match in matches {
             let textRange = match.range(at: 1)
             let urlRange = match.range(at: 2)
-
-            let linkText = (attributed.string as NSString).substring(with: textRange)
             let urlString = (attributed.string as NSString).substring(with: urlRange)
-
-            // Create attributed string for the link
-            let linkAttributes: [NSAttributedString.Key: Any] = [
+            attributed.addAttributes([
                 .foregroundColor: linkColor,
                 .underlineStyle: NSUnderlineStyle.single.rawValue,
-                .link: urlString,
-                .font: baseFont
-            ]
-
-            let linkAttributedString = NSAttributedString(string: linkText, attributes: linkAttributes)
-            attributed.replaceCharacters(in: fullRange, with: linkAttributedString)
+                .link: urlString
+            ], range: textRange)
         }
     }
 

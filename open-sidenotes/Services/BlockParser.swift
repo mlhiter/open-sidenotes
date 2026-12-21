@@ -10,7 +10,7 @@ class BlockParser {
             return [TextBlock(content: markdown)]
         }
 
-        let matches = regex.matches(in: markdown, range: NSRange(location: 0, length: markdown.count))
+        let matches = regex.matches(in: markdown, range: NSRange(location: 0, length: markdown.utf16.count))
 
         if matches.isEmpty {
             return [TextBlock(content: markdown)]
@@ -49,8 +49,8 @@ class BlockParser {
             lastEnd = fullRange.location + fullRange.length
         }
 
-        if lastEnd < markdown.count {
-            let textRange = NSRange(location: lastEnd, length: markdown.count - lastEnd)
+        if lastEnd < markdown.utf16.count {
+            let textRange = NSRange(location: lastEnd, length: markdown.utf16.count - lastEnd)
             let text = (markdown as NSString).substring(with: textRange)
             blocks.append(TextBlock(content: text))
         } else {

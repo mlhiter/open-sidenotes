@@ -79,6 +79,17 @@ Access settings to customize:
 - **Keyboard Shortcuts**: Record custom shortcut for window toggle
 - **Software Updates**: Check for updates manually or automatically (daily)
 
+### Images
+
+Paste a screenshot with **⌘V** or drag image files from Finder into the note body.
+Dropping files on empty space below the text appends them to the note.
+Each image is copied into `assets/` in your notes folder. The editor inserts an
+editable link such as `![Image](assets/example.png)` and shows a live preview
+directly below each image link. Only local files directly inside `assets/` are previewed.
+
+Keep `assets/` with your Markdown files when moving or backing up notes.
+Removing a link leaves its file in place so undo and other notes can still use it.
+
 ### Markdown Support
 
 ```markdown

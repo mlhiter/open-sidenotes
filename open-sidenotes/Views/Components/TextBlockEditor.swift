@@ -6,7 +6,7 @@ class SelfSizingTextView: NSView {
     let textView: NSTextView
 
     override init(frame frameRect: NSRect) {
-        scrollView = NSTextView.scrollableTextView()
+        scrollView = NoteTextView.scrollableTextView()
         textView = scrollView.documentView as! NSTextView
         super.init(frame: frameRect)
 
@@ -58,6 +58,7 @@ struct TextBlockEditor: NSViewRepresentable {
 
         textView.isRichText = true
         textView.isEditable = true
+        textView.registerForDraggedTypes(textView.registeredDraggedTypes + [.fileURL, .png, .tiff])
         textView.isSelectable = true
         textView.allowsUndo = true
         textView.backgroundColor = .clear
@@ -102,6 +103,7 @@ struct TextBlockEditor: NSViewRepresentable {
         let textView = containerView.textView
 
         context.coordinator.parent = self
+        (textView as? NoteTextView)?.imageStore = NoteImages(directory: FileStorageService.shared.storageDirectory)
 
         if textView.delegate == nil {
             textView.delegate = context.coordinator
@@ -185,6 +187,7 @@ struct TextBlockEditor: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
 
+            (textView as? NoteTextView)?.refreshPreviews()
             let plainText = textView.string
             let cursorPosition = textView.selectedRange().location
 
@@ -200,6 +203,7 @@ struct TextBlockEditor: NSViewRepresentable {
         func renderMarkdown(in textView: NSTextView, text: String) {
             let attributedString = MarkdownRenderer.shared.render(text)
             textView.textStorage?.setAttributedString(attributedString)
+            (textView as? NoteTextView)?.refreshPreviews()
 
             containerView?.invalidateIntrinsicContentSize()
         }
