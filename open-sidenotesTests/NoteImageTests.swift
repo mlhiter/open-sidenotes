@@ -150,4 +150,26 @@ struct NoteImageTests {
             #expect(images.thumbnail(for: "test.png") == nil)
         }
     }
+
+    @Test func ignoresIconDataWhenNonImageFileURLIsOnPasteboard() throws {
+        try withDirectory { images in
+            let board = NSPasteboard.withUniqueName()
+            defer { board.releaseGlobally() }
+            let doc = images.directory.appendingPathComponent("notes.txt")
+            try Data("hello".utf8).write(to: doc)
+            let tiff = try #require(try bitmap().tiffRepresentation)
+
+            let item = NSPasteboardItem()
+            item.setString(doc.absoluteString, forType: .fileURL)
+            item.setString("notes.txt", forType: .string)
+            item.setData(tiff, forType: .tiff)
+            board.writeObjects([item])
+
+            #expect(NoteImages.fileURLs(on: board).count == 1)
+            #expect(board.availableType(from: [.tiff]) == .tiff)
+            #expect(!NoteImages.hasImportableImages(on: board))
+            #expect(try images.importImages(from: board) == nil)
+            #expect(!FileManager.default.fileExists(atPath: images.directory.appendingPathComponent("assets").path))
+        }
+    }
 }

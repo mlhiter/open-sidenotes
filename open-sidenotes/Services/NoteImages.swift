@@ -49,9 +49,20 @@ struct NoteImages {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
+    static func fileURLs(on board: NSPasteboard) -> [URL] {
+        board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
     static func imageFiles(on board: NSPasteboard) -> [URL] {
-        let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-        return urls.filter(isImageFile)
+        fileURLs(on: board).filter(isImageFile)
+    }
+
+    static func hasImportableImages(on board: NSPasteboard) -> Bool {
+        let urls = fileURLs(on: board)
+        if !urls.isEmpty {
+            return urls.contains(where: isImageFile)
+        }
+        return board.availableType(from: [.png, .tiff]) != nil
     }
 
     static func isImageFile(_ url: URL) -> Bool {
@@ -59,8 +70,12 @@ struct NoteImages {
     }
 
     func importImages(from board: NSPasteboard) throws -> String? {
-        let files = Self.imageFiles(on: board)
-        if !files.isEmpty { return try importFiles(files) }
+        let urls = Self.fileURLs(on: board)
+        if !urls.isEmpty {
+            let files = urls.filter(Self.isImageFile)
+            guard !files.isEmpty else { return nil }
+            return try importFiles(files)
+        }
         if let png = board.data(forType: .png) { return Self.markdown(for: try save(png)) }
         if let data = board.data(forType: .tiff),
            let png = NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:]) {

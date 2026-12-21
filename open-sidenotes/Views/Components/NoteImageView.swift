@@ -80,6 +80,7 @@ final class NoteTextView: NSTextView, NSLayoutManagerDelegate {
         for link in links.reversed() where link.end < length {
             guard let image = previews[link.name] else { continue }
             let glyph = manager.glyphIndexForCharacter(at: link.end)
+            guard glyph < manager.numberOfGlyphs else { continue }
             var range = NSRange()
             let line = manager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: &range)
             let dimensions = size(of: image, width: container.size.width)
@@ -96,7 +97,14 @@ final class NoteTextView: NSTextView, NSLayoutManagerDelegate {
 
     override func paste(_ sender: Any?) {
         guard isEditable, acceptsImages(.general) else { return super.paste(sender) }
-        _ = insertImages(from: .general, at: selectedRange())
+        do {
+            guard let markdown = try imageStore.importImages(from: .general) else {
+                return super.paste(sender)
+            }
+            insertText(markdown, replacementRange: selectedRange())
+        } catch {
+            presentError(error)
+        }
     }
 
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
@@ -105,7 +113,7 @@ final class NoteTextView: NSTextView, NSLayoutManagerDelegate {
     }
 
     private func acceptsImages(_ board: NSPasteboard) -> Bool {
-        board.availableType(from: [.png, .tiff]) != nil || !NoteImages.imageFiles(on: board).isEmpty
+        NoteImages.hasImportableImages(on: board)
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
