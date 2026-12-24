@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-12-24T09:04:23.857Z._
+_Auto-generated. Last updated 2026-12-24T09:52:24.016Z._
 
 - [bilingual-ui-localization](pages/bilingual-ui-localization.md) — category: decision | tags: [i18n, ui, settings] | ## 决策内容
 - [changelog-single-source-of-truth](pages/changelog-single-source-of-truth.md) — category: decision | tags: [changelog, release, ci] | ## 决策结论
