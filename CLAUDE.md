@@ -1,176 +1,64 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to coding agents working in this repository.
 
 ## Project Overview
 
-Open Sidenotes is a macOS menu bar application that provides a floating side panel for quick note-taking with **Markdown real-time rendering**. The app uses a mouse-triggered edge activation mechanism to show/hide a notes panel that slides in from the right edge of the screen.
+Open Sidenotes is a native macOS menu bar & floating side panel application for fast, local-first Markdown note-taking.
 
-### Key Features
+- **Platform**: macOS 14.0+ (SwiftUI + AppKit)
+- **Dependencies (SPM)**:
+  - `swift-markdown` (`Markdown`) for CommonMark + GFM AST parsing
+  - `HighlighterSwift` (`Highlighter`) for fenced code block syntax highlighting
 
-- **Typora-style Markdown Editor**: Real-time rendering that preserves source code
-  - Input `# Title` → Renders as large bold heading with visible but dimmed `#`
-  - Input `**bold**` → Text becomes bold with `**` markers shown in gray
-  - Input `` `code` `` → Monospace font with pink color
-  - Input `- [ ] task` → Task list with visual styling
-  - All Markdown syntax remains editable (not deleted after rendering)
-- **Task Lists**: Visual rendering with style-only approach
-  - Syntax: `- [ ]` for uncompleted, `- [x]` for completed tasks
-  - Supports nested tasks with indentation (2 or 4 spaces)
-  - Completed tasks show strikethrough and gray color
-  - Checkbox markers `[ ]` and `[x]` shown in dimmed gray
-  - Edit text directly to toggle status (standard Markdown behavior)
-- **Edge-triggered Activation**: Move mouse to right edge to toggle panel
-- **Auto-save**: Changes saved automatically after 1 second
-- **Drawer UI**: Slide-in note list overlay
-- **Settings Panel**: Comprehensive customization options
-  - Dock icon visibility control
-  - Auto-hide behavior with configurable delay (0-3s)
-  - Custom keyboard shortcuts (default: ⌘⌃Space)
-  - Storage location selection
-- **Session Persistence**: Automatically restores last opened note on launch
-
-## Tech Stack
-
-- **Platform**: macOS (SwiftUI + AppKit)
-- **UI Framework**: SwiftUI with AppKit integration
-- **Minimum Deployment**: macOS 11.0+
-- **Language**: Swift
-- **Build System**: Xcode project
-
-## Build & Run Commands
+## Build & Test Commands
 
 ```bash
-# Build the project
+# Build
 xcodebuild -project open-sidenotes.xcodeproj -scheme open-sidenotes build
 
-# Run tests
-xcodebuild test -project open-sidenotes.xcodeproj -scheme open-sidenotes
+# Run unit tests
+xcodebuild test -project open-sidenotes.xcodeproj -scheme open-sidenotes -destination 'platform=macOS' -only-testing:open-sidenotesTests
 
-# Run UI tests
-xcodebuild test -project open-sidenotes.xcodeproj -scheme open-sidenotes -only-testing:open-sidenotesUITests
-
-# Clean build folder
-xcodebuild clean -project open-sidenotes.xcodeproj -scheme open-sidenotes
+# Validate changelog history and release notes generator
+node --test scripts/changelog.test.mjs scripts/release-changelog.test.mjs
 ```
-
-Or use Xcode: Open `open-sidenotes.xcodeproj` and press Cmd+R to run.
 
 ## Architecture
 
 ### Core Components
 
-**Application Entry (`open_sidenotesApp.swift`)**
-- Uses `@NSApplicationDelegateAdaptor` to integrate AppDelegate with SwiftUI lifecycle
-- Creates a Settings scene with EmptyView (app runs as menu bar utility)
-- AppDelegate initializes `SideNotesWindowController` on launch
+- **Application Entry (`open_sidenotesApp.swift`)**:
+  - Manages menu bar status item (including "Append Clipboard to Today"), Dock visibility, Settings/Changelog/Onboarding windows, appearance sync, and `opensidenotes://` URL scheme routing (`AppURLAction.swift`).
+- **Window Management (`SideNotesWindowController.swift`)**:
+  - Floating borderless panel supporting multi-display cursor-screen tracking, left/right docking, drag-to-resize inner edge (`340...760px`), pin mode (`isWindowPinned`), configurable edge activation and auto-hide delay, and overlay-first Escape routing via `WorkspaceOverlayCoordinator`.
+- **Unified Live Markdown Editor**:
+  - `MarkdownRenderer.swift`: `swift-markdown` AST walker with exact UTF-8 byte column → UTF-16 `NSRange` mapping (`MarkdownSourceMapper`), in-place non-mutating styling, syntax highlight color caching, and `#tag` extraction.
+  - `NoteImageView.swift` (`NoteTextView`): Single unified `NSTextView` with live AST styling, IME marked-text protection, custom-drawn fenced code cards + copy buttons, clickable GFM task checkboxes, quote bars, horizontal rules, inline `assets/` image previews + lightbox trigger, temporary-attribute search highlights, smart URL paste, and macOS 15+ Writing Tools.
+  - `UnifiedMarkdownEditor.swift`: SwiftUI wrapper managing Slash menu, language selector, Find & Replace undoable commands, and image lightbox overlay.
+  - `MarkdownEditingActions.swift`: Pure-logic helpers for list/task/quote Enter continuation, Tab/Shift-Tab indentation, todo toggling, smart link paste, and UTF-16 search matching.
+- **Storage, Live Sync & Search**:
+  - `FileStorageService.swift`: Atomic `.md` persistence with YAML front matter (`title`, `id`, `createdAt`, `updatedAt`, `pinned`), in-memory ID↔URL index, stable deterministic IDs for externally added plain `.md` files, and macOS Trash soft deletion.
+  - `DirectoryWatcher.swift` & `NoteStore.swift`: `DispatchSource` filesystem watcher with internal-write grace window, external hot-reload, pinned-first sorting, unified full-text search index, and `#tag` aggregation.
+  - `QuickOpenSearchService.swift`: Full-text search (no character truncation), `#tag` filtering, recency + pin scoring, and match-centered preview snippets.
+- **Theme, Settings, Updates & Changelog**:
+  - `Theme.swift`: Semantic Light/Dark dynamic `Color` and `NSColor` tokens (`AppTheme`) + `AppAppearanceMode`.
+  - `GitHubUpdateService.swift` & `UpdateAlertView.swift`: Semver + prerelease comparison, architecture asset selection, and in-app DMG download with live progress.
+  - `ChangelogStore.swift` & `Resources/changelog.json`: Bundled editorial changelog with unread dot tracking and release notes generation.
 
-**Window Management (`SideNotesWindowController.swift`)**
-- Creates a borderless, floating window positioned at the right edge of the screen
-- Implements edge-triggered activation: moving mouse to right screen edge (within 2px) toggles window visibility
-- Uses global mouse event monitoring (`NSEvent.addGlobalMonitorForEvents`)
-- Animates window slide-in/out with 0.2s duration using `NSAnimationContext`
-- Auto-hide on mouse exit with configurable delay (0-3s)
-- Supports global keyboard shortcut for window toggle (default: ⌘⌃Space)
-- Window properties:
-  - Width: 400px
-  - Height: Full screen visible frame
-  - Level: `.floating` (stays on top)
-  - Collection behavior: `.canJoinAllSpaces`, `.fullScreenAuxiliary`
+<!-- BEGIN brain.md -->
+## Project Brain
 
-**Data Model (`Note.swift`)**
-- `Note`: Stores notes with Markdown plain text
-  - Properties: `id` (UUID), `title`, `content` (String), `createdAt`, `updatedAt`
-  - Conforms to: Identifiable, Equatable, Hashable
-- `NoteStore`: ObservableObject managing note CRUD operations with file persistence
-  - Published property: `notes` array
-  - Methods: `addNote`, `updateNote`, `deleteNote`, `getNote(by:)`
-  - Storage: Markdown files in `~/Documents/OpenSidenotes/`
+This project keeps a **Project Brain**: a persistent memory layer of its durable decisions, requirements, and constraints. Read `./BRAIN.md` for the full read/write contract.
+@import ./BRAIN.md
 
-**Markdown Rendering (`MarkdownRenderer.swift`)**
-- Custom Markdown parser that preserves source code while applying styles
-- Regex-based pattern matching for syntax elements:
-  - Headings: `# Title` (1-6 levels, 28-13pt)
-  - Bold: `**text**` or `__text__`
-  - Italic: `*text*` or `_text_`
-  - Inline code: `` `code` ``
-  - Task lists: `- [ ]` uncompleted, `- [x]` completed
-  - Lists: `- item`, `* item`, `1. item`
-- Visual styling:
-  - Markdown markers (e.g., `**`, `#`) rendered in smaller, semi-transparent gray
-  - Content styled with appropriate fonts and colors
-  - Task list markers `[ ]` and `[x]` dimmed with gray color
-  - Completed tasks (`[x]`) show strikethrough and gray text
-  - No deletion of syntax - fully reversible editing
+Maintain the brain as part of normal coding work — not as a separate task. While discussing or implementing features:
+- **Start of a task:** load relevant context with the `brain` CLI (`list-pages`, `read-page`, `read-root`). Prefer a narrow read over scanning everything.
+- **When a decision, requirement, constraint, or durable insight settles** (in chat or while coding): capture it immediately via the `brain` CLI. Do not wait to be asked and do not batch it for later.
+- **Pure implementation with no new decision:** do not write to the brain.
+- **When overturning a prior conclusion:** update the page (`update-truth` and/or `append-timeline` with `kind: reversal`, or `archive-page`).
+- Only store what will still matter in six months and is hard to reconstruct from the code alone.
+- All reads and writes go through the `brain` CLI — never hand-edit brain files.
 
-**Main UI (`ContentView.swift`)**
-- Drawer-based layout:
-  - Base layer: Full-width editor (`NoteEditorView`)
-  - Overlay: Slide-in note list drawer (`NoteListDrawer`)
-- `MarkdownEditor`: NSViewRepresentable wrapper around NSTextView
-  - Rich text mode enabled
-  - Smart rendering triggers:
-    - Immediate: After space or newline (completes a syntax unit)
-    - Delayed: 1 second after other input (debounced)
-    - On blur: When losing focus
-  - Preserves cursor position during re-rendering
-
-**Settings System**
-- `SettingsView`: Comprehensive settings panel with custom UI components
-  - `CustomToggleStyle`: Sage green toggle switches
-  - `CustomSlider`: Styled slider for delay adjustment (0-3s range)
-  - Settings categories: Appearance, Storage, Window Behavior, Keyboard Shortcuts
-- `ShortcutSettings`: ObservableObject managing user preferences
-  - `showDockIcon`: Toggle Dock icon visibility (requires restart)
-  - `autoHideOnMouseExit`: Auto-hide window when mouse leaves
-  - `hideDelay`: Configurable delay before auto-hide (0-3s)
-  - `toggleWindowShortcut`: Custom global keyboard shortcut
-  - Persisted via UserDefaults
-- `ShortcutRecorderView`: Custom keyboard shortcut recorder
-  - Interactive key capture with visual feedback
-  - Supports all modifier keys (⌘⌃⌥⇧)
-  - Clear button to remove shortcuts
-  - Real-time preview of recorded shortcut
-
-**Session Management**
-- `LastOpenedNoteManager`: Persists and restores last active note
-  - Saves note ID on selection change
-  - Auto-restores on app launch
-  - Uses UserDefaults for storage
-
-### Data Flow
-
-1. **App Launch** → Loads `ShortcutSettings` and `LastOpenedNoteManager` → Restores last note if exists
-2. **Edge Trigger** → User moves mouse to right edge → `SideNotesWindowController` detects → Window slides in
-3. **Keyboard Toggle** → User presses shortcut (⌘⌃Space) → `ShortcutManager` triggers window toggle
-4. **Note Selection** → User selects note → Saves to `LastOpenedNoteManager` → Loads content from `NoteStore`
-5. **Markdown Editing** → User types → Render triggers (space/newline/1s delay) → `MarkdownRenderer` applies styling
-6. **Auto-save** → 1s after edit → `NoteStore.updateNote` persists to file
-7. **Auto-hide** → Mouse exits window → Delay timer (0-3s) → Window slides out (if enabled)
-8. **Settings Change** → User modifies preferences → `ShortcutSettings` persists to UserDefaults → Notifies observers
-
-### Key Technical Patterns
-
-- **Custom Markdown Rendering**: Regex-based parser applies styles without deleting source
-- **SwiftUI + AppKit Bridge**: Uses `NSViewRepresentable` to wrap NSTextView and custom controls
-- **Smart Debouncing**: Context-aware rendering triggers (immediate on space/newline, delayed otherwise)
-- **Global Event Monitoring**: Tracks mouse position and keyboard events system-wide
-- **File-based Persistence**: Markdown files in configurable storage directory
-- **Stateful Window Management**: Tracks `isShown`, `lastAtRightEdge`, and auto-hide timers
-- **Settings Persistence**: UserDefaults-based configuration with reactive updates
-- **Custom UI Components**: Hand-crafted toggle switches, sliders, and shortcut recorder
-- **Session Restoration**: Automatic recovery of last opened note on launch
-- **Hot Keys System**: Global keyboard shortcut registration using Carbon framework
-
-## Development Notes
-
-- The app runs as a menu bar utility (Dock icon visibility is configurable)
-- Window appears across all spaces and during full-screen apps
-- Markdown editing preserves all syntax - fully reversible
-- Mouse edge detection threshold is 2px from right screen edge
-- Auto-hide delay is configurable from 0-3 seconds (default: 0.5s)
-- Default keyboard shortcut: ⌘⌃Space (customizable)
-- Settings require app restart for Dock icon changes to take effect
-- Last opened note is automatically restored on app launch
-- Custom storage directory selection with real-time reload
-- **No external dependencies** - pure Swift/AppKit implementation
+The brain skills (`brain-setup`, `brain-page`, `brain-ingest`, `brain-bootstrap`) are installed in your global skills directory. Prefer `brain init` to scaffold a new project.
+<!-- END brain.md -->

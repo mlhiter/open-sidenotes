@@ -1,232 +1,288 @@
+import AppKit
 import SwiftUI
 
 struct NoteEditorView: View {
     @ObservedObject var noteStore: NoteStore
+    @ObservedObject private var settings = ShortcutSettings.shared
     @Binding var selectedNote: Note?
     @Binding var isEditing: Bool
     @Binding var title: String
     @Binding var content: String
-    var onToggleDrawer: () -> Void
-    var showMenuButton: Bool = true
+    @Binding var showFindBar: Bool
+    @Binding var isScrolledPastTitle: Bool
+    var onOpenQuickOpen: () -> Void = {}
+    var onCreateNote: () -> Void = {}
+    var onAddTag: (String) -> Void = { _ in }
+    var onRemoveTag: (String) -> Void = { _ in }
+    var onSelectTag: (String) -> Void = { _ in }
 
-    @State private var isHoveringMenu = false
-    @State private var showFindBar = false
     @State private var findText = ""
     @State private var replaceText = ""
     @State private var showReplace = false
-    @State private var matches: [Range<String.Index>] = []
+    @State private var matchRanges: [NSRange] = []
     @State private var currentMatchIndex = 0
-    @State private var isHoveringFindButton = false
+    @State private var replaceCommand: EditorReplaceCommand?
+    @State private var toggleTaskTrigger = 0
+    @State private var isStatPillHovered = false
+
+    private var lang: AppLanguage {
+        settings.appLanguage
+    }
+
+    private var inlineNoteTags: [String] {
+        MarkdownRenderer.extractTags(from: content)
+    }
+
+    private var frontMatterNoteTags: [String] {
+        selectedNote?.tags ?? []
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                if showMenuButton {
-                    Button(action: onToggleDrawer) {
-                        Image(systemName: "line.3.horizontal")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(Color(hex: "7C9885"))
-                            .frame(width: 32, height: 32)
-                            .background(
-                                Circle()
-                                    .fill(isHoveringMenu ? Color(hex: "7C9885").opacity(0.15) : Color(hex: "7C9885").opacity(0.08))
+        ZStack(alignment: .bottomTrailing) {
+            VStack(alignment: .leading, spacing: 0) {
+                if showFindBar {
+                    FindReplaceBar(
+                        searchText: $findText,
+                        replaceText: $replaceText,
+                        showReplace: $showReplace,
+                        matchCount: matchRanges.count,
+                        currentMatch: matchRanges.isEmpty ? 0 : currentMatchIndex + 1,
+                        onNext: { navigateMatch(forward: true) },
+                        onPrevious: { navigateMatch(forward: false) },
+                        onReplace: { replaceCurrent() },
+                        onReplaceAll: { replaceAll() },
+                        onClose: { closeFindBar() }
+                    )
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                }
+
+                if isEditing || selectedNote == nil {
+                    GeometryReader { geometry in
+                        let maxReadableWidth: CGFloat = 600
+                        let minInset: CGFloat = geometry.size.width >= 480 ? 36 : 26
+                        let horizontalInset = max(minInset, floor((geometry.size.width - maxReadableWidth) / 2))
+
+                        NoteSwitchRevealView {
+                            UnifiedMarkdownEditor(
+                                title: $title,
+                                content: $content,
+                                noteUpdatedAt: selectedNote?.updatedAt,
+                                frontMatterTags: frontMatterNoteTags,
+                                inlineTags: inlineNoteTags,
+                                isNotePinned: selectedNote?.isPinned ?? false,
+                                language: lang,
+                                searchQuery: showFindBar ? findText : "",
+                                currentMatchIndex: currentMatchIndex,
+                                horizontalInset: horizontalInset,
+                                isScrolledPastTitle: $isScrolledPastTitle,
+                                replaceCommand: $replaceCommand,
+                                toggleTaskTrigger: $toggleTaskTrigger,
+                                onAddTag: onAddTag,
+                                onRemoveTag: onRemoveTag,
+                                onSelectTag: onSelectTag
                             )
-                    }
-                    .buttonStyle(.plain)
-                    .onHover { hovering in
-                        isHoveringMenu = hovering
-                    }
-                }
-
-                Spacer()
-
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        showFindBar.toggle()
-                    }
-                }) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(Color(hex: "66716A"))
-                        .frame(width: 28, height: 28)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(isHoveringFindButton ? Color(hex: "EEF1EC") : Color(hex: "F6F7F4"))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(Color(hex: "E2E6DE"), lineWidth: 1)
-                                )
-                        )
-                }
-                .buttonStyle(.plain)
-                .onHover { hovering in
-                    isHoveringFindButton = hovering
-                }
-            }
-            .padding(.horizontal, 32)
-            .padding(.top, 16)
-            .padding(.bottom, 8)
-
-            if showFindBar {
-                FindReplaceBar(
-                    searchText: $findText,
-                    replaceText: $replaceText,
-                    showReplace: $showReplace,
-                    matchCount: matches.count,
-                    currentMatch: matches.isEmpty ? 0 : currentMatchIndex + 1,
-                    onNext: { navigateMatch(forward: true) },
-                    onPrevious: { navigateMatch(forward: false) },
-                    onReplace: { replaceCurrent() },
-                    onReplaceAll: { replaceAll() },
-                    onClose: { showFindBar = false }
-                )
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
-
-            if isEditing || selectedNote == nil {
-                VStack(alignment: .leading, spacing: 0) {
-                    TextField("Untitled", text: $title)
-                        .font(.system(size: 26, weight: .semibold))
-                        .foregroundColor(Color(hex: "2C2C2C"))
-                        .textFieldStyle(.plain)
-                        .padding(.horizontal, 32)
-                        .padding(.top, 16)
-                        .padding(.bottom, 8)
-
-                    if isEditing, let note = selectedNote {
-                        HStack(spacing: 6) {
-                            Text("Last edited \(timeAgo(from: note.updatedAt))")
-                                .font(.system(size: 11, weight: .regular))
-                                .foregroundColor(Color(hex: "999999"))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
-                        .padding(.horizontal, 32)
-                        .padding(.bottom, 16)
-                    }
-
-                    Divider()
-                        .background(Color(hex: "E8E8E8"))
-                        .padding(.horizontal, 32)
-
-                    BlockEditor(content: $content)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .id(selectedNote?.id)
+                    }
+                } else {
+                    emptyStateView
+                        .transition(.opacity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            } else {
-                VStack(spacing: 12) {
-                    Spacer()
+            }
+            .clipped()
+            .animation(AppMotion.contentSwitch, value: isEditing || selectedNote == nil)
 
-                    Image(systemName: "pencil.and.list.clipboard")
-                        .font(.system(size: 48, weight: .ultraLight))
-                        .foregroundColor(Color(hex: "CACACA"))
-
-                    Text("Select a note to edit")
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundColor(Color(hex: "999999"))
-
-                    Text("or create a new one")
-                        .font(.system(size: 12, weight: .regular))
-                        .foregroundColor(Color(hex: "BBBBBB"))
-
-                    Spacer()
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if isEditing && selectedNote != nil {
+                floatingStatPill
+                    .padding(.trailing, 14)
+                    .padding(.bottom, 12)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(hex: "FFFFFF"))
-        .onChange(of: findText) { _ in
+        .background(AppTheme.surfacePrimary)
+        .onChange(of: findText) {
             updateMatches()
         }
-        .onChange(of: content) { _ in
+        .onChange(of: content) {
             if showFindBar {
                 updateMatches()
             }
         }
-        .background(
+        .onChange(of: showFindBar) { _, isOpen in
+            WorkspaceOverlayCoordinator.shared.setActive(.findBar, active: isOpen) {
+                closeFindBar()
+            }
+            if isOpen {
+                updateMatches()
+            }
+        }
+        .onDisappear {
+            WorkspaceOverlayCoordinator.shared.setActive(.findBar, active: false)
+        }
+        .background(editorShortcuts)
+    }
+
+    private var floatingStatPill: some View {
+        Button(action: onOpenQuickOpen) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(AppTheme.accent)
+                    .frame(width: 5, height: 5)
+                    .opacity(0.85)
+
+                Text(L10n.charStats(charCount: trimmedCharCount, language: lang))
+                    .font(.system(size: 10.5, weight: .regular))
+                    .foregroundColor(AppTheme.textMuted)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(AppMotion.quick, value: trimmedCharCount)
+            }
+            .padding(.horizontal, 9.5)
+            .padding(.vertical, 4)
+            .background(
+                Capsule()
+                    .fill(AppTheme.sidebarBackground.opacity(0.92))
+                    .overlay(
+                        Capsule()
+                            .stroke(AppTheme.borderSubtle, lineWidth: 1)
+                    )
+            )
+            .scaleEffect(isStatPillHovered ? 1.02 : 1.0)
+            .opacity(isStatPillHovered ? 1.0 : 0.78)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(AppMotion.quick) {
+                isStatPillHovered = hovering
+            }
+        }
+        .help(L10n.text("Quick Open (⌘J)", zh: "快速跳转 (⌘J)", language: lang))
+    }
+
+    private var emptyStateView: some View {
+        VStack(spacing: 12) {
+            Spacer()
+
+            Image(systemName: "square.and.pencil")
+                .font(.system(size: 30, weight: .light))
+                .foregroundColor(AppTheme.textPlaceholder)
+
+            Text(L10n.text("No note selected", zh: "未选择笔记", language: lang))
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(AppTheme.textSecondary)
+
+            Button(action: onCreateNote) {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(L10n.text("New Note", zh: "新建笔记", language: lang))
+                        .font(.system(size: 12, weight: .medium))
+                    Text("⌘N")
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundColor(AppTheme.textMuted)
+                }
+                .foregroundColor(AppTheme.textPrimary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(AppTheme.surfaceInput)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(AppTheme.borderSubtle, lineWidth: 1)
+                        )
+                )
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var trimmedCharCount: Int {
+        content.trimmingCharacters(in: .whitespacesAndNewlines).count
+    }
+
+    private var editorShortcuts: some View {
+        Group {
             Button("") {
-                withAnimation(.easeInOut(duration: 0.15)) {
+                withAnimation(AppMotion.panel) {
                     showFindBar.toggle()
                 }
             }
             .keyboardShortcut("f", modifiers: .command)
             .hidden()
-        )
+
+            Button("") {
+                toggleTaskTrigger &+= 1
+            }
+            .keyboardShortcut("t", modifiers: [.command, .shift])
+            .hidden()
+        }
     }
 
-    private func timeAgo(from date: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .full
-        return formatter.localizedString(for: date, relativeTo: Date())
+    private func closeFindBar() {
+        withAnimation(AppMotion.panel) {
+            showFindBar = false
+        }
     }
 
     private func updateMatches() {
-        guard !findText.isEmpty else {
-            matches = []
+        matchRanges = MarkdownEditingActions.findMatches(of: findText, in: content)
+        if matchRanges.isEmpty {
             currentMatchIndex = 0
-            return
-        }
-
-        var found: [Range<String.Index>] = []
-        var searchStart = content.startIndex
-        let searchQuery = findText.lowercased()
-        let lowerContent = content.lowercased()
-
-        while let range = lowerContent.range(of: searchQuery, range: searchStart..<lowerContent.endIndex) {
-            let originalRange = content.index(content.startIndex, offsetBy: lowerContent.distance(from: lowerContent.startIndex, to: range.lowerBound))
-                ..< content.index(content.startIndex, offsetBy: lowerContent.distance(from: lowerContent.startIndex, to: range.upperBound))
-            found.append(originalRange)
-            searchStart = range.upperBound
-        }
-
-        matches = found
-        if currentMatchIndex >= matches.count {
-            currentMatchIndex = max(0, matches.count - 1)
+        } else if currentMatchIndex >= matchRanges.count {
+            currentMatchIndex = max(0, matchRanges.count - 1)
         }
     }
 
     private func navigateMatch(forward: Bool) {
-        guard !matches.isEmpty else { return }
+        guard !matchRanges.isEmpty else { return }
         if forward {
-            currentMatchIndex = (currentMatchIndex + 1) % matches.count
+            currentMatchIndex = (currentMatchIndex + 1) % matchRanges.count
         } else {
-            currentMatchIndex = (currentMatchIndex - 1 + matches.count) % matches.count
+            currentMatchIndex = (currentMatchIndex - 1 + matchRanges.count) % matchRanges.count
         }
     }
 
     private func replaceCurrent() {
-        guard !matches.isEmpty, currentMatchIndex < matches.count else { return }
-        let range = matches[currentMatchIndex]
-        content.replaceSubrange(range, with: replaceText)
-        updateMatches()
+        guard !findText.isEmpty, !matchRanges.isEmpty else { return }
+        replaceCommand = EditorReplaceCommand(
+            mode: .replaceCurrent(query: findText, replacement: replaceText, matchIndex: currentMatchIndex)
+        )
     }
 
     private func replaceAll() {
-        guard !findText.isEmpty else { return }
-        content = content.replacingOccurrences(of: findText, with: replaceText, options: .caseInsensitive)
-        updateMatches()
+        guard !findText.isEmpty, !matchRanges.isEmpty else { return }
+        replaceCommand = EditorReplaceCommand(
+            mode: .replaceAll(query: findText, replacement: replaceText)
+        )
     }
-
 }
 
-#Preview {
-    @Previewable @State var selectedNote: Note? = Note(
-        title: "Sample Note",
-        content: "# Heading\n\nThis is **bold** text and this is *italic* text.\n\n- List item 1\n- List item 2\n\nSome `code` here."
-    )
-    @Previewable @State var isEditing = true
-    @Previewable @State var title = "Sample Note"
-    @Previewable @State var content = "# Heading\n\nThis is **bold** text and this is *italic* text.\n\n- List item 1\n- List item 2\n\nSome `code` here."
+private struct NoteSwitchRevealView<Content: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isRevealed = false
+    let content: Content
 
-    let noteStore = NoteStore()
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
 
-    return NoteEditorView(
-        noteStore: noteStore,
-        selectedNote: $selectedNote,
-        isEditing: $isEditing,
-        title: $title,
-        content: $content,
-        onToggleDrawer: {}
-    )
-    .frame(width: 800, height: 600)
+    var body: some View {
+        content
+            .opacity(isRevealed ? 1 : 0)
+            .offset(y: (isRevealed || reduceMotion) ? 0 : 6)
+            .onAppear {
+                if reduceMotion {
+                    isRevealed = true
+                } else {
+                    withAnimation(AppMotion.contentSwitch) {
+                        isRevealed = true
+                    }
+                }
+            }
+    }
 }

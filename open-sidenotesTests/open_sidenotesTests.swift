@@ -11,52 +11,87 @@ struct open_sidenotesTests {
 
 }
 
-class CodeBlockEditorTests {
+@MainActor
+struct CodeBlockCopyTests {
 
-    @Test func coordinatorCopiesCodeToClipboard() throws {
-        let testCode = "let x = 42"
-        let binding = Binding<String>(
-            get: { testCode },
-            set: { _ in }
-        )
+    @Test func noteTextViewCopiesCodeBlockToClipboard() throws {
+        let source = """
+        Intro text
 
-        let editor = CodeBlockEditor(
-            code: binding,
-            language: .swift,
-            onCodeChange: { _ in }
-        )
+        ```swift
+        let x = 42
+        ```
+        """
+        let view = NoteTextView(frame: NSRect(x: 0, y: 0, width: 320, height: 300))
+        view.string = source
+        view.applyLiveMarkdownStyling()
 
-        let coordinator = editor.makeCoordinator()
+        let block = try #require(view.renderedCodeBlocks.first)
+        #expect(block.language == "swift")
+        #expect(block.code == "let x = 42")
 
         NSPasteboard.general.clearContents()
-        coordinator.copyCode()
+        view.copyCodeBlock(block)
 
         let clipboardContent = NSPasteboard.general.string(forType: .string)
-        #expect(clipboardContent == testCode, "Clipboard should contain the code after copyCode() is called")
+        #expect(clipboardContent == "let x = 42")
     }
 
-    @Test func coordinatorChangesCopyButtonIcon() throws {
-        let testCode = "func test() {}"
-        let binding = Binding<String>(
-            get: { testCode },
-            set: { _ in }
-        )
+    @Test func codeBlockHeaderCopyButtonStaysVerticallyCenteredInsideHeaderStrip() throws {
+        let cases: [(name: String, source: String)] = [
+            (
+                "after paragraph with paragraphSpacingBefore",
+                """
+                Intro text
 
-        let editor = CodeBlockEditor(
-            code: binding,
-            language: .swift,
-            onCodeChange: { _ in }
-        )
+                ```swift
+                let x = 42
+                ```
+                """
+            ),
+            (
+                "at start of document",
+                """
+                ```swift
+                let x = 42
+                ```
+                """
+            ),
+            (
+                "single-line unclosed fence",
+                """
+                Intro text
 
-        let coordinator = editor.makeCoordinator()
+                ```swift
+                """
+            )
+        ]
 
-        let copyButton = NSButton()
-        copyButton.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "Copy")
-        coordinator.copyButton = copyButton
+        for testCase in cases {
+            let view = NoteTextView(frame: NSRect(x: 0, y: 0, width: 360, height: 300))
+            view.textContainerInset = NSSize(width: 24, height: 84)
+            view.string = testCase.source
+            view.applyLiveMarkdownStyling()
+            if let container = view.textContainer {
+                view.layoutManager?.ensureLayout(for: container)
+            }
 
-        coordinator.showCopyFeedback()
+            let block = try #require(view.renderedCodeBlocks.first, "Missing code block for \(testCase.name)")
+            let geometry = try #require(view.codeBlockVisualGeometry(for: block), "Missing geometry for \(testCase.name)")
+            let headerRect = try #require(geometry.headerRect, "Missing headerRect for \(testCase.name)")
 
-        #expect(copyButton.image?.accessibilityDescription == "Copied", "Icon should change to checkmark after showCopyFeedback()")
+            #expect(abs(headerRect.minY - geometry.cardRect.minY) < 0.01)
+            #expect(headerRect.height <= geometry.cardRect.height + 0.01)
+
+            // Draw into an offscreen bitmap context so draw(_:) populates codeCopyHitTargets.
+            let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: rep)
+
+            let copyTarget = try #require(view.codeCopyHitTargets.first, "Missing copy target for \(testCase.name)")
+            #expect(abs(copyTarget.rect.midY - headerRect.midY) < 0.01)
+            #expect(copyTarget.rect.minY >= headerRect.minY - 0.01)
+            #expect(copyTarget.rect.maxY <= headerRect.maxY + 0.01)
+        }
     }
 }
 
@@ -112,6 +147,67 @@ struct QuickOpenSearchServiceTests {
         )
 
         #expect(result.first?.id == older.id)
+    }
+
+    @Test func sidebarNotesStayInChronologicalAndPinnedOrder() throws {
+        let pinnedOlder = Note(
+            id: UUID(),
+            title: "Pinned Older",
+            content: "body #work",
+            createdAt: Date(timeIntervalSince1970: 10),
+            updatedAt: Date(timeIntervalSince1970: 10),
+            isPinned: true
+        )
+        let regularOlder = Note(
+            id: UUID(),
+            title: "Earlier Note",
+            content: "body #work",
+            createdAt: Date(timeIntervalSince1970: 20),
+            updatedAt: Date(timeIntervalSince1970: 20)
+        )
+        let regularNewer = Note(
+            id: UUID(),
+            title: "Newer Note",
+            content: "body #work",
+            createdAt: Date(timeIntervalSince1970: 40),
+            updatedAt: Date(timeIntervalSince1970: 40)
+        )
+        let regularMiddle = Note(
+            id: UUID(),
+            title: "Middle Note",
+            content: "body",
+            createdAt: Date(timeIntervalSince1970: 30),
+            updatedAt: Date(timeIntervalSince1970: 30)
+        )
+
+        let all = QuickOpenSearchService.sidebarNotes(
+            from: [regularOlder, regularMiddle, pinnedOlder, regularNewer],
+            query: ""
+        )
+        #expect(all.map(\.id) == [pinnedOlder.id, regularNewer.id, regularMiddle.id, regularOlder.id])
+
+        let tagged = QuickOpenSearchService.sidebarNotes(
+            from: [regularOlder, regularMiddle, pinnedOlder, regularNewer],
+            query: "",
+            tagFilter: "#work"
+        )
+        #expect(tagged.map(\.id) == [pinnedOlder.id, regularNewer.id, regularOlder.id])
+    }
+
+    @Test func sidebarNotesDoesNotTruncateAtQuickOpenDefaultLimit() throws {
+        let notes = (0..<30).map { index in
+            Note(
+                title: "Note \(index)",
+                content: "body",
+                createdAt: Date(timeIntervalSince1970: TimeInterval(index)),
+                updatedAt: Date(timeIntervalSince1970: TimeInterval(index))
+            )
+        }
+
+        let result = QuickOpenSearchService.sidebarNotes(from: notes, query: "")
+        #expect(result.count == 30)
+        #expect(result.first?.title == "Note 29")
+        #expect(result.last?.title == "Note 0")
     }
 }
 

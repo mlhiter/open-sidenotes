@@ -27,11 +27,19 @@ struct NoteImages {
         }
     }
 
-    func thumbnail(for name: String) -> CGImage? {
+    func fileURL(for name: String) -> URL? {
         guard !name.contains("/"), name != ".", name != "..",
               !isSymlink(assets) else { return nil }
         let url = assets.appendingPathComponent(name)
-        guard !isSymlink(url), (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
+        guard !isSymlink(url),
+              (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else {
+            return nil
+        }
+        return url
+    }
+
+    func thumbnail(for name: String) -> CGImage? {
+        guard let url = fileURL(for: name),
               let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         return Self.thumbnail(source, limit: 1200)
     }

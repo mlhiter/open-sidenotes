@@ -91,3 +91,4 @@ iOSInjectionProject/
 .specify/
 .workflow-confirmations.json
 .worktrees/
+*.profraw

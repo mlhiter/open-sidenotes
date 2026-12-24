@@ -1,5 +1,6 @@
-import Foundation
+import AppKit
 import Carbon
+import Foundation
 
 struct KeyboardShortcut: Codable, Equatable {
     let keyCode: UInt16
@@ -32,6 +33,11 @@ struct KeyboardShortcut: Codable, Equatable {
 class ShortcutSettings: ObservableObject {
     static let shared = ShortcutSettings()
 
+    static let defaultPanelWidth: Double = 440
+    static let minPanelWidth: Double = 340
+    static let maxPanelWidth: Double = 1080
+    static let splitViewThreshold: Double = 680
+
     @Published var toggleWindowShortcut: KeyboardShortcut? {
         didSet {
             saveShortcut()
@@ -40,37 +46,118 @@ class ShortcutSettings: ObservableObject {
 
     @Published var showDockIcon: Bool {
         didSet {
-            saveDockIcon()
+            UserDefaults.standard.set(showDockIcon, forKey: showDockIconKey)
             NotificationCenter.default.post(name: .dockIconSettingChanged, object: nil)
         }
     }
 
     @Published var autoHideOnMouseExit: Bool {
         didSet {
-            saveAutoHide()
+            UserDefaults.standard.set(autoHideOnMouseExit, forKey: autoHideOnMouseExitKey)
         }
     }
 
     @Published var hideDelay: Double {
         didSet {
-            saveHideDelay()
+            UserDefaults.standard.set(hideDelay, forKey: hideDelayKey)
+        }
+    }
+
+    @Published var edgeActivationEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(edgeActivationEnabled, forKey: edgeActivationEnabledKey)
+            NotificationCenter.default.post(name: .windowBehaviorChanged, object: nil)
+        }
+    }
+
+    @Published var dockSide: EdgeDockSide {
+        didSet {
+            UserDefaults.standard.set(dockSide.rawValue, forKey: dockSideKey)
+            NotificationCenter.default.post(name: .windowBehaviorChanged, object: nil)
+        }
+    }
+
+    @Published var panelWidth: Double {
+        didSet {
+            let clamped = Self.clampPanelWidth(panelWidth)
+            if clamped != panelWidth {
+                panelWidth = clamped
+                return
+            }
+            UserDefaults.standard.set(clamped, forKey: panelWidthKey)
+        }
+    }
+
+    @Published var isWindowPinned: Bool {
+        didSet {
+            UserDefaults.standard.set(isWindowPinned, forKey: isWindowPinnedKey)
+        }
+    }
+
+    @Published var appearanceMode: AppAppearanceMode {
+        didSet {
+            UserDefaults.standard.set(appearanceMode.rawValue, forKey: appearanceModeKey)
+            applyAppearance()
+            NotificationCenter.default.post(name: .appearanceChanged, object: nil)
+        }
+    }
+
+    @Published var appLanguage: AppLanguage {
+        didSet {
+            UserDefaults.standard.set(appLanguage.rawValue, forKey: appLanguageKey)
+            NotificationCenter.default.post(name: .languageChanged, object: nil)
         }
     }
 
     private let toggleWindowKey = "toggleWindowShortcut"
+    private let toggleWindowClearedKey = "toggleWindowShortcutCleared"
     private let showDockIconKey = "showDockIcon"
     private let autoHideOnMouseExitKey = "autoHideOnMouseExit"
     private let hideDelayKey = "hideDelay"
+    private let edgeActivationEnabledKey = "edgeActivationEnabled"
+    private let dockSideKey = "edgeDockSide"
+    private let panelWidthKey = "sidePanelWidth"
+    private let isWindowPinnedKey = "isWindowPinned"
+    private let appearanceModeKey = "appAppearanceMode"
+    private let appLanguageKey = "appLanguage"
 
     private init() {
-        showDockIcon = UserDefaults.standard.object(forKey: showDockIconKey) as? Bool ?? true
-        autoHideOnMouseExit = UserDefaults.standard.object(forKey: autoHideOnMouseExitKey) as? Bool ?? true
-        hideDelay = UserDefaults.standard.object(forKey: hideDelayKey) as? Double ?? 0.5
-        load()
+        let defaults = UserDefaults.standard
+        showDockIcon = defaults.object(forKey: showDockIconKey) as? Bool ?? true
+        autoHideOnMouseExit = defaults.object(forKey: autoHideOnMouseExitKey) as? Bool ?? true
+        hideDelay = defaults.object(forKey: hideDelayKey) as? Double ?? 0.5
+        edgeActivationEnabled = defaults.object(forKey: edgeActivationEnabledKey) as? Bool ?? true
+        dockSide = EdgeDockSide(rawValue: defaults.string(forKey: dockSideKey) ?? "") ?? .right
+        let storedWidth = defaults.object(forKey: panelWidthKey) as? Double ?? Self.defaultPanelWidth
+        panelWidth = Self.clampPanelWidth(storedWidth)
+        isWindowPinned = defaults.object(forKey: isWindowPinnedKey) as? Bool ?? false
+        appearanceMode = AppAppearanceMode(rawValue: defaults.string(forKey: appearanceModeKey) ?? "") ?? .system
+        appLanguage = AppLanguage(rawValue: defaults.string(forKey: appLanguageKey) ?? "") ?? .english
+        loadShortcut()
     }
 
-    private func load() {
-        if let data = UserDefaults.standard.data(forKey: toggleWindowKey),
+    static func clampPanelWidth(_ value: Double) -> Double {
+        min(max(value, minPanelWidth), maxPanelWidth)
+    }
+
+    func applyAppearance() {
+        DispatchQueue.main.async { [appearanceMode] in
+            NSApp?.appearance = appearanceMode.nsAppearance
+        }
+    }
+
+    func resetPanelWidth() {
+        panelWidth = Self.defaultPanelWidth
+        NotificationCenter.default.post(name: .windowBehaviorChanged, object: nil)
+    }
+
+    private func loadShortcut() {
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: toggleWindowClearedKey) {
+            toggleWindowShortcut = nil
+            return
+        }
+        if let data = defaults.data(forKey: toggleWindowKey),
            let shortcut = try? JSONDecoder().decode(KeyboardShortcut.self, from: data) {
             toggleWindowShortcut = shortcut
         } else {
@@ -82,22 +169,15 @@ class ShortcutSettings: ObservableObject {
     }
 
     private func saveShortcut() {
+        let defaults = UserDefaults.standard
         if let shortcut = toggleWindowShortcut,
            let data = try? JSONEncoder().encode(shortcut) {
-            UserDefaults.standard.set(data, forKey: toggleWindowKey)
+            defaults.set(data, forKey: toggleWindowKey)
+            defaults.set(false, forKey: toggleWindowClearedKey)
+        } else {
+            defaults.removeObject(forKey: toggleWindowKey)
+            defaults.set(true, forKey: toggleWindowClearedKey)
         }
-    }
-
-    private func saveDockIcon() {
-        UserDefaults.standard.set(showDockIcon, forKey: showDockIconKey)
-    }
-
-    private func saveAutoHide() {
-        UserDefaults.standard.set(autoHideOnMouseExit, forKey: autoHideOnMouseExitKey)
-    }
-
-    private func saveHideDelay() {
-        UserDefaults.standard.set(hideDelay, forKey: hideDelayKey)
     }
 }
 
@@ -170,12 +250,18 @@ class KeyCodeTranslator {
     ]
 
     func string(for keyCode: UInt16) -> String? {
-        return keyCodeMap[keyCode]
+        keyCodeMap[keyCode]
     }
 }
 
 extension Notification.Name {
     static let dockIconSettingChanged = Notification.Name("dockIconSettingChanged")
     static let openSettingsWindow = Notification.Name("openSettingsWindow")
+    static let openChangelogWindow = Notification.Name("openChangelogWindow")
     static let flushActiveNoteDraft = Notification.Name("flushActiveNoteDraft")
+    static let storageDirectoryChanged = Notification.Name("storageDirectoryChanged")
+    static let appearanceChanged = Notification.Name("appearanceChanged")
+    static let languageChanged = Notification.Name("languageChanged")
+    static let windowBehaviorChanged = Notification.Name("windowBehaviorChanged")
+    static let openNoteByURLAction = Notification.Name("openNoteByURLAction")
 }

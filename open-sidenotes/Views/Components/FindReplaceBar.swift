@@ -12,115 +12,142 @@ struct FindReplaceBar: View {
     var onReplaceAll: () -> Void
     var onClose: () -> Void
 
+    @ObservedObject private var settings = ShortcutSettings.shared
     @FocusState private var isSearchFocused: Bool
 
+    private var lang: AppLanguage {
+        settings.appLanguage
+    }
+
     var body: some View {
-        VStack(spacing: 8) {
-            // Search row
-            HStack(spacing: 8) {
+        VStack(spacing: 7) {
+            HStack(spacing: 6) {
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 12))
-                        .foregroundColor(Color(hex: "888888"))
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundColor(isSearchFocused ? AppTheme.accent : AppTheme.textMuted)
 
-                    TextField("Find", text: $searchText)
-                        .textFieldStyle(PlainTextFieldStyle())
-                        .font(.system(size: 13))
+                    TextField(L10n.text("Find", zh: "查找", language: lang), text: $searchText)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12.5))
+                        .foregroundColor(AppTheme.textPrimary)
                         .focused($isSearchFocused)
                         .onSubmit { onNext() }
 
                     if !searchText.isEmpty {
                         Text("\(currentMatch)/\(matchCount)")
-                            .font(.system(size: 11))
-                            .foregroundColor(Color(hex: "888888"))
+                            .font(.system(size: 10.5, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundColor(AppTheme.textMuted)
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Color(hex: "FFFFFF"))
-                .cornerRadius(6)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(Color(hex: "E0E0E0"), lineWidth: 1)
+                .padding(.horizontal, 9)
+                .frame(height: 28)
+                .background(
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(isSearchFocused ? AppTheme.surfaceInputFocused : AppTheme.surfaceInput)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7)
+                                .stroke(isSearchFocused ? AppTheme.accentBorder : AppTheme.borderSubtle, lineWidth: 1)
+                        )
                 )
+                .animation(AppMotion.quick, value: isSearchFocused)
 
-                // Navigation buttons
                 Button(action: onPrevious) {
                     Image(systemName: "chevron.up")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 11, weight: .medium))
                 }
                 .buttonStyle(FindBarButton())
                 .disabled(matchCount == 0)
 
                 Button(action: onNext) {
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 11, weight: .medium))
                 }
                 .buttonStyle(FindBarButton())
                 .disabled(matchCount == 0)
 
-                // Toggle replace
-                Button(action: { showReplace.toggle() }) {
+                Button(action: {
+                    withAnimation(AppMotion.standard) {
+                        showReplace.toggle()
+                    }
+                }) {
                     Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 12, weight: .medium))
-                }
-                .buttonStyle(FindBarButton(isActive: showReplace))
-
-                Spacer()
-
-                // Close button
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .medium))
                 }
+                .buttonStyle(FindBarButton(isActive: showReplace))
+                .help(L10n.text("Toggle Replace", zh: "展开或收起替换", language: lang))
+
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10.5, weight: .medium))
+                }
                 .buttonStyle(FindBarButton())
+                .help(L10n.text("Close (Esc)", zh: "关闭 (Esc)", language: lang))
             }
 
-            // Replace row
             if showReplace {
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.triangle.swap")
-                            .font(.system(size: 12))
-                            .foregroundColor(Color(hex: "888888"))
+                            .font(.system(size: 11.5))
+                            .foregroundColor(AppTheme.textMuted)
 
-                        TextField("Replace", text: $replaceText)
-                            .textFieldStyle(PlainTextFieldStyle())
-                            .font(.system(size: 13))
+                        TextField(L10n.text("Replace", zh: "替换为", language: lang), text: $replaceText)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 12.5))
+                            .foregroundColor(AppTheme.textPrimary)
                             .onSubmit { onReplace() }
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color(hex: "FFFFFF"))
-                    .cornerRadius(6)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .stroke(Color(hex: "E0E0E0"), lineWidth: 1)
+                    .padding(.horizontal, 9)
+                    .frame(height: 28)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7)
+                            .fill(AppTheme.surfaceInput)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 7)
+                                    .stroke(AppTheme.borderSubtle, lineWidth: 1)
+                            )
                     )
 
                     Button(action: onReplace) {
-                        Text("Replace")
+                        Text(L10n.text("Replace", zh: "替换", language: lang))
                             .font(.system(size: 11, weight: .medium))
+                            .padding(.horizontal, 8)
                     }
-                    .buttonStyle(FindBarButton())
+                    .buttonStyle(FindBarTextButton())
                     .disabled(matchCount == 0)
 
                     Button(action: onReplaceAll) {
-                        Text("All")
+                        Text(L10n.text("All", zh: "全部", language: lang))
                             .font(.system(size: 11, weight: .medium))
+                            .padding(.horizontal, 8)
                     }
-                    .buttonStyle(FindBarButton())
+                    .buttonStyle(FindBarTextButton())
                     .disabled(matchCount == 0)
-
-                    Spacer()
                 }
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(Color(hex: "F5F5F5"))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .clipped()
+        .background(
+            VibrantSurface(
+                material: .popover,
+                blendingMode: .withinWindow,
+                tint: AppTheme.surfaceElevated,
+                tintOpacity: 0.90
+            )
+        )
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(AppTheme.divider)
+                .frame(height: 1)
+        }
+        .tint(AppTheme.accent)
         .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
                 isSearchFocused = true
             }
         }
@@ -132,11 +159,32 @@ struct FindBarButton: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundColor(isActive ? Color(hex: "7C9885") : Color(hex: "666666"))
-            .frame(width: 24, height: 24)
+            .foregroundColor(isActive ? AppTheme.accent : AppTheme.textSecondary)
+            .frame(width: 26, height: 26)
             .background(
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(configuration.isPressed ? Color(hex: "E0E0E0") : (isActive ? Color(hex: "7C9885").opacity(0.1) : Color.clear))
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(configuration.isPressed ? AppTheme.surfaceHover : (isActive ? AppTheme.accentSoft : Color.clear))
             )
+            .scaleEffect(configuration.isPressed ? 0.93 : 1.0)
+            .animation(AppMotion.quick, value: configuration.isPressed)
+            .animation(AppMotion.quick, value: isActive)
+    }
+}
+
+private struct FindBarTextButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundColor(AppTheme.textPrimary)
+            .frame(height: 26)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(configuration.isPressed ? AppTheme.surfaceHover : AppTheme.surfaceInput)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(AppTheme.borderSubtle, lineWidth: 1)
+                    )
+            )
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .animation(AppMotion.quick, value: configuration.isPressed)
     }
 }

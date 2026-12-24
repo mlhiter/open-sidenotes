@@ -2,57 +2,51 @@ import Foundation
 
 enum Constants {
     static let appName = "OpenSidenotes"
+    static let defaultWelcomeTitle = "Welcome to Open Sidenotes"
+    static let defaultWelcomeTags = ["#welcome", "#guide", "#markdown"]
 
     static let defaultWelcomeContent = """
-# Welcome to Open Sidenotes
+A calm, local-first Markdown scratchpad docked at the edge of your Mac. Every note is a plain `.md` file — move your cursor into any line to edit the raw syntax, and move away to enjoy clean typography. #welcome #guide
 
-Your thoughts, beautifully organized with real-time Markdown rendering.
+## Priorities & Checklists
+- [x] Click any checkbox or press `⌘⇧T` to toggle completion
+- [ ] Try typing `/` on a new line to open the **Slash Command** menu
+- [ ] Press `⌘J` to jump across notes or `⌘D` to open today's Daily Note
+  - [ ] Press `Tab` / `Shift-Tab` to indent nested subtasks
 
-## Markdown Syntax Guide
+## Nested Outliner & Formatting
+- **Content is the interface** — syntax markers fold automatically when you aren't editing the line.
+  - Nested bullet points display Logseq-style vertical indent guides for effortless scanning.
+    - Supports **bold**, *italic*, ~~strikethrough~~, `inline code`, and [clickable links](https://github.com/mlhiter/open-sidenotes).
+  - Add tags inline like #design or click **+ Tag** under the title to organize notes.
 
-### Text Formatting
-**Bold text** — Wrap text in `**double asterisks**`
-*Italic text* — Wrap text in `*single asterisks*`
-***Bold and italic*** — Use `***three asterisks***`
-`Inline code` — Wrap text in backticks
+1. First ordered step — press `Return` to continue numbering automatically
+2. Second step — press `Return` on an empty item to exit the list
 
-### Headings
-# H1 Heading
-## H2 Heading
-### H3 Heading
+> A great capture tool should feel like calm paper: immediate on entry, invisible while thinking.
 
-### Lists
-- Unordered list item 1
-- Unordered list item 2
-  - Nested item
+## Code Blocks & Tables
 
-1. Ordered list item 1
-2. Ordered list item 2
-3. Ordered list item 3
+```swift
+// Warm Paper & Deep Slate Ink semantic canvas
+static let canvas = AppTheme.dynamicColor(
+    lightHex: "FCFBF9",
+    darkHex:  "171B21"
+)
+```
 
-### Task Lists
-- [ ] Uncompleted task
-- [x] Completed task (with strikethrough)
-  - [ ] Nested subtask
-
-### Links & More
-[Link text](https://example.com)
-> Blockquotes with >
-`Code with backticks`
-
----
-
-## Recent Updates
-- **Task Lists** — Support for `- [ ]` todo and `- [x]` done syntax
-- **Edge-triggered activation** — Move mouse to right edge to toggle
-- **Auto-save** — Changes saved automatically after 1s
-- **Customizable shortcuts** — Default: ⌘⌃Space
-- **Session persistence** — Auto-restores last opened note
-- **Settings panel** — Customize dock icon, auto-hide, storage location
+| Shortcut | Action | Notes |
+| -------- | ------ | ----- |
+| `⌘⌃Space` | Toggle Panel | Or slide to screen edge |
+| `⌘J` | Quick Open | Search notes & `#tags` |
+| `⌘D` | Daily Note | Opens or creates today |
+| `⌘\\` | Toggle Sidebar | Split View at `≥ 680 px` |
+| `⌘⇧P` | Pin Panel | Keeps panel open on blur |
 
 ---
 
-**Tip**: All Markdown syntax remains editable. The `#` in headings and `**` in bold text are preserved but styled differently. Start writing — your notes auto-save as you type!
+### Local Images & Portability
+Paste a screenshot (`⌘V`) or drag any image directly into a note — it saves automatically under `assets/` with a relative Markdown link and inline preview.
 """
 
     static let defaultNotesDirectoryName = "OpenSidenotes"

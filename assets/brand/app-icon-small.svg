@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">Open Sidenotes App Icon (Small Size Cut)</title>
+  <defs>
+    <clipPath id="squircle-clip">
+      <path d="M 360 100 H 664 C 786 100 847 100 885.5 138.5 C 924 177 924 238 924 360 V 664 C 924 786 924 847 885.5 885.5 C 847 924 786 924 664 924 H 360 C 238 924 177 924 138.5 885.5 C 100 847 100 786 100 664 V 360 C 100 238 100 177 138.5 138.5 C 177 100 238 100 360 100 Z"/>
+    </clipPath>
+
+    <filter id="icon-shadow" x="-15%" y="-12%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#052623" flood-opacity="0.32"/>
+    </filter>
+
+    <filter id="sheet-shadow" x="-30%" y="-12%" width="150%" height="130%">
+      <feDropShadow dx="-20" dy="14" stdDeviation="22" flood-color="#042421" flood-opacity="0.46"/>
+    </filter>
+
+    <linearGradient id="pine-bg" x1="160" y1="100" x2="880" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E8C81"/>
+      <stop offset="50%" stop-color="#0F6C65"/>
+      <stop offset="100%" stop-color="#083F3B"/>
+    </linearGradient>
+
+    <linearGradient id="glass-pane" x1="176" y1="224" x2="620" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6FAF8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#A7E3DC" stop-opacity="0.10"/>
+    </linearGradient>
+
+    <linearGradient id="warm-paper" x1="504" y1="168" x2="846" y2="856" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="100%" stop-color="#EFE9DC"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Simplified bold geometry optimized for 16px and 32px readability -->
+  <g filter="url(#icon-shadow)">
+    <path d="M 360 100 H 664 C 786 100 847 100 885.5 138.5 C 924 177 924 238 924 360 V 664 C 924 786 924 847 885.5 885.5 C 847 924 786 924 664 924 H 360 C 238 924 177 924 138.5 885.5 C 100 847 100 786 100 664 V 360 C 100 238 100 177 138.5 138.5 C 177 100 238 100 360 100 Z" fill="url(#pine-bg)"/>
+  </g>
+
+  <g clip-path="url(#squircle-clip)">
+    <!-- Host window pane -->
+    <rect x="172" y="220" width="520" height="584" rx="68" fill="url(#glass-pane)" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="10"/>
+
+    <!-- Floating Warm Paper Sidenote Sheet -->
+    <g filter="url(#sheet-shadow)">
+      <rect x="478" y="162" width="376" height="700" rx="66" fill="url(#warm-paper)"/>
+    </g>
+
+    <!-- Bold high-contrast title and prose bars that stay crisp at 16px/32px -->
+    <rect x="556" y="282" width="218" height="58" rx="29" fill="#0F766E"/>
+    <rect x="556" y="420" width="218" height="46" rx="23" fill="#B5ACA0"/>
+    <rect x="556" y="534" width="166" height="46" rx="23" fill="#C9C1B5"/>
+  </g>
+</svg>

@@ -84,8 +84,10 @@ struct NoteImageTests {
         try store.saveNoteImmediately(Note(title: "Photo", content: content))
         let notes = try await FileStorageService(volatileStorageDirectory: directory).loadAllNotes()
         let note = try #require(notes.first)
-        let block = try #require(BlockParser.parse(note.content).last as? TextBlock)
-        let name = try #require(NoteImages.references(in: block.content).first)
+        let rendered = MarkdownRenderer.shared.renderDocument(note.content)
+        #expect(rendered.attributedString.string == note.content)
+        #expect(rendered.codeBlocks.count == 1)
+        let name = try #require(NoteImages.references(in: note.content).first)
         #expect(images.thumbnail(for: name) != nil)
     }
 

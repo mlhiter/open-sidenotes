@@ -1,83 +1,117 @@
 import SwiftUI
 
 struct OnboardingView: View {
+    @ObservedObject private var settings = ShortcutSettings.shared
     @State private var cursorX: CGFloat = 300
-    @State private var panelOffset: CGFloat = 140
+    @State private var panelOffset: CGFloat = 148
     let onClose: () -> Void
+
+    private var lang: AppLanguage {
+        settings.appLanguage
+    }
 
     var body: some View {
         ZStack {
-            Color(hex: "FAF9F6")
+            AppTheme.canvasBackground.ignoresSafeArea()
 
-            VStack(spacing: 20) {
-                Image(systemName: "note.text")
-                    .font(.system(size: 48))
-                    .foregroundColor(Color(hex: "7C9885"))
-                    .padding(.top, 50)
+            VStack(spacing: 18) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 68, height: 68)
+                    .padding(.top, 38)
 
-                Text("Welcome to Open Sidenotes")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundColor(Color(hex: "2C2C2C"))
+                VStack(spacing: 6) {
+                    Text(L10n.text("Welcome to Open Sidenotes", zh: "欢迎使用 Open Sidenotes", language: lang))
+                        .font(.system(size: 23, weight: .bold))
+                        .tracking(-0.3)
+                        .foregroundColor(AppTheme.textPrimary)
 
-                Text("Move your mouse to the right edge\nof the screen to open the notes panel")
-                    .font(.system(size: 14))
-                    .foregroundColor(Color(hex: "666666"))
+                    Text(L10n.text(
+                        "Slide to the edge of any screen or press ⌘⌃Space\nto summon your calm Markdown scratchpad",
+                        zh: "鼠标贴近任意屏幕边缘，或按下 ⌘⌃Space\n随时呼出你的极简 Markdown 侧边笔记",
+                        language: lang
+                    ))
+                    .font(.system(size: 13.5))
+                    .foregroundColor(AppTheme.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
+                }
 
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color(hex: "FFFFFF"))
-                        .frame(width: 480, height: 220)
-                        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
+                    RoundedRectangle(cornerRadius: 13)
+                        .fill(AppTheme.surfaceSecondary)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 13)
+                                .stroke(AppTheme.borderSubtle, lineWidth: 1)
+                        )
+                        .frame(width: 472, height: 214)
 
                     ZStack(alignment: .trailing) {
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Color(hex: "7C9885").opacity(0.15))
-                            .frame(width: 140, height: 200)
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(AppTheme.surfacePrimary)
                             .overlay(
-                                VStack(spacing: 10) {
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(Color(hex: "7C9885").opacity(0.25))
-                                        .frame(width: 100, height: 14)
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(Color(hex: "7C9885").opacity(0.25))
-                                        .frame(width: 100, height: 14)
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(Color(hex: "7C9885").opacity(0.25))
-                                        .frame(width: 100, height: 14)
-                                }
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(AppTheme.borderStrong, lineWidth: 1)
                             )
+                            .frame(width: 148, height: 194)
+                            .overlay(
+                                VStack(alignment: .leading, spacing: 9) {
+                                    RoundedRectangle(cornerRadius: 3)
+                                        .fill(AppTheme.accent)
+                                        .frame(width: 68, height: 8)
+                                    RoundedRectangle(cornerRadius: 3)
+                                        .fill(AppTheme.textPlaceholder.opacity(0.45))
+                                        .frame(width: 112, height: 6)
+                                    RoundedRectangle(cornerRadius: 3)
+                                        .fill(AppTheme.textPlaceholder.opacity(0.32))
+                                        .frame(width: 92, height: 6)
+                                    RoundedRectangle(cornerRadius: 3)
+                                        .fill(AppTheme.accentSoft)
+                                        .frame(width: 104, height: 24)
+                                    Spacer()
+                                }
+                                .padding(14)
+                            )
+                            .shadow(color: Color.black.opacity(0.14), radius: 12, x: -4, y: 0)
                             .offset(x: panelOffset)
                     }
-                    .frame(width: 460, height: 200, alignment: .trailing)
+                    .frame(width: 452, height: 194, alignment: .trailing)
                     .clipped()
 
                     Image(systemName: "cursorarrow.rays")
-                        .font(.system(size: 28))
-                        .foregroundColor(Color(hex: "2C2C2C"))
-                        .position(x: cursorX, y: 100)
+                        .font(.system(size: 24))
+                        .foregroundColor(AppTheme.textPrimary)
+                        .position(x: cursorX, y: 102)
                 }
-                .padding(.vertical, 8)
+                .padding(.vertical, 6)
 
-                Text("Slide to the edge to toggle")
-                    .font(.system(size: 12))
-                    .foregroundColor(Color(hex: "999999"))
+                Text(L10n.text(
+                    "Drag the inner edge to resize (≥ 680 px enters Split View) · Pin with ⌘⇧P",
+                    zh: "拖动内侧边缘可无级调宽（≥ 680 px 进入双栏视图）· ⌘⇧P 固定面板",
+                    language: lang
+                ))
+                .font(.system(size: 11.5))
+                .foregroundColor(AppTheme.textMuted)
 
                 Button(action: onClose) {
-                    Text("Got it!")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.white)
-                        .frame(width: 120)
+                    Text(L10n.text("Get Started", zh: "开始使用", language: lang))
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundColor(AppTheme.accentForeground)
+                        .frame(width: 144)
                         .padding(.vertical, 10)
-                        .background(Color(hex: "7C9885"))
-                        .cornerRadius(8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9)
+                                .fill(AppTheme.accent)
+                        )
                 }
-                .buttonStyle(PlainButtonStyle())
-                .padding(.bottom, 50)
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+                .padding(.bottom, 38)
             }
         }
-        .frame(width: 600, height: 560)
+        .frame(width: 600, height: 550)
+        .tint(AppTheme.accent)
         .onAppear {
             startAnimation()
         }
@@ -85,18 +119,18 @@ struct OnboardingView: View {
 
     private func startAnimation() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            withAnimation(.easeInOut(duration: 2.0)) {
-                cursorX = 500
+            withAnimation(.easeInOut(duration: 1.9)) {
+                cursorX = 492
             }
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-                withAnimation(.easeOut(duration: 0.3)) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) {
+                withAnimation(.easeOut(duration: 0.28)) {
                     panelOffset = 0
                 }
 
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    withAnimation(.easeIn(duration: 0.3)) {
-                        panelOffset = 140
+                    withAnimation(.easeIn(duration: 0.28)) {
+                        panelOffset = 148
                     }
 
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -112,9 +146,4 @@ struct OnboardingView: View {
             }
         }
     }
-}
-
-#Preview {
-    OnboardingView(onClose: {})
-        .frame(width: 600, height: 560)
 }

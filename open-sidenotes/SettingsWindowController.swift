@@ -8,14 +8,14 @@ class SettingsWindowController: NSWindowController {
         self.onPathChanged = onPathChanged
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 500, height: 650),
+            contentRect: NSRect(x: 0, y: 0, width: 650, height: 492),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
-        window.title = "Settings"
+        window.title = ""
         window.titlebarAppearsTransparent = true
-        window.backgroundColor = .windowBackgroundColor
+        window.backgroundColor = AppTheme.windowBackground
         window.level = .normal
         window.hasShadow = true
         window.center()
@@ -25,7 +25,7 @@ class SettingsWindowController: NSWindowController {
 
         let settingsView = SettingsView(onPathChanged: onPathChanged)
         let hostingView = NSHostingView(rootView: settingsView)
-        hostingView.frame = NSRect(x: 0, y: 0, width: 500, height: 650)
+        hostingView.frame = NSRect(x: 0, y: 0, width: 650, height: 492)
         hostingView.wantsLayer = true
         window.contentView = hostingView
     }
