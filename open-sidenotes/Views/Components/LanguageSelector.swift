@@ -1,7 +1,9 @@
+import AppKit
 import SwiftUI
 
 struct LanguageSelector: View {
     let onSelect: (CodeLanguage) -> Void
+    var onDismiss: () -> Void = {}
     @State private var selectedIndex: Int = 0
     @State private var eventMonitor: Any?
     @State private var isReady: Bool = false
@@ -9,13 +11,14 @@ struct LanguageSelector: View {
     private let languages: [CodeLanguage] = [
         .swift, .python,
         .javascript, .typescript,
-        .json, .html,
+        .json, .bash,
+        .sql, .html,
         .css, .plain
     ]
 
     private let columns = [
-        GridItem(.flexible(), spacing: 8),
-        GridItem(.flexible(), spacing: 8)
+        GridItem(.flexible(), spacing: 5),
+        GridItem(.flexible(), spacing: 5)
     ]
 
     var body: some View {
@@ -25,23 +28,36 @@ struct LanguageSelector: View {
                     LanguageOptionRow(
                         language: language,
                         isSelected: index == selectedIndex,
+                        onHoverChanged: { hovering in
+                            if hovering {
+                                selectedIndex = index
+                            }
+                        },
                         onTap: {
                             onSelect(language)
                         }
                     )
-                    .onTapGesture {
-                        onSelect(language)
-                    }
                 }
             }
-            .padding(8)
+            .padding(7)
         }
-        .frame(width: 300)
-        .background(Color(hex: "FFFFFF"))
-        .cornerRadius(8)
-        .shadow(color: Color.black.opacity(0.12), radius: 12, x: 0, y: 4)
+        .frame(width: 292)
+        .background(
+            VibrantSurface(
+                material: .popover,
+                blendingMode: .withinWindow,
+                tint: AppTheme.surfaceElevated,
+                tintOpacity: 0.93
+            )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 11))
+        .overlay(
+            RoundedRectangle(cornerRadius: 11)
+                .stroke(AppTheme.borderStrong, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.22), radius: 22, x: 0, y: 8)
         .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 self.isReady = true
                 self.eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
                     self.handleKeyEvent(event)
@@ -62,22 +78,23 @@ struct LanguageSelector: View {
         }
 
         switch event.keyCode {
-        case 123:
+        case 123: // Left
             selectedIndex = max(0, selectedIndex - 1)
             return nil
-        case 124:
+        case 124: // Right
             selectedIndex = min(languages.count - 1, selectedIndex + 1)
             return nil
-        case 125:
+        case 125: // Down
             selectedIndex = min(languages.count - 1, selectedIndex + 2)
             return nil
-        case 126:
+        case 126: // Up
             selectedIndex = max(0, selectedIndex - 2)
             return nil
-        case 36:
+        case 36, 76: // Return / Enter
             onSelect(languages[selectedIndex])
             return nil
-        case 53:
+        case 53: // Escape
+            onDismiss()
             return nil
         default:
             return event
@@ -88,31 +105,38 @@ struct LanguageSelector: View {
 struct LanguageOptionRow: View {
     let language: CodeLanguage
     let isSelected: Bool
+    var onHoverChanged: (Bool) -> Void = { _ in }
     let onTap: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: language.icon)
-                .font(.system(size: 14, weight: .regular))
-                .foregroundColor(Color(hex: "7C9885"))
-                .frame(width: 16, height: 16)
+        Button(action: onTap) {
+            HStack(spacing: 8) {
+                Image(systemName: language.icon)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundColor(isSelected ? AppTheme.accent : AppTheme.textMuted)
+                    .frame(width: 16, height: 16)
 
-            Text(language.displayName)
-                .font(.system(size: 13, weight: .regular))
-                .foregroundColor(Color(hex: "2C2C2C"))
+                Text(language.displayName)
+                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                    .foregroundColor(AppTheme.textPrimary)
+                    .lineLimit(1)
 
-            Spacer()
+                Spacer(minLength: 0)
+            }
+            .frame(height: 32)
+            .padding(.horizontal, 9)
+            .background(
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(isSelected ? AppTheme.surfaceSelected : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 7)
+                    .stroke(isSelected ? AppTheme.accentBorder : Color.clear, lineWidth: 1)
+            )
+            .animation(AppMotion.quick, value: isSelected)
+            .contentShape(Rectangle())
         }
-        .frame(height: 36)
-        .padding(.horizontal, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(isSelected ? Color(hex: "7C9885").opacity(0.1) : Color.clear)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(isSelected ? Color(hex: "7C9885").opacity(0.3) : Color.clear, lineWidth: 1)
-        )
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
+        .onHover(perform: onHoverChanged)
     }
 }

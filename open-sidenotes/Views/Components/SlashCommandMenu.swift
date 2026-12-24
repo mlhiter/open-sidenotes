@@ -4,16 +4,17 @@ struct SlashCommandMenu: View {
     let commands: [SlashCommand]
     let selectedIndex: Int
     let onSelect: (SlashCommand) -> Void
-    private let rowHeight: CGFloat = 56
-    private let maxMenuHeight: CGFloat = 300
+
+    private let rowHeight: CGFloat = 46
+    private let maxMenuHeight: CGFloat = 292
 
     var body: some View {
-        let contentHeight = CGFloat(commands.count) * rowHeight
-        let menuHeight = min(maxMenuHeight, max(rowHeight, contentHeight))
+        let contentHeight = CGFloat(commands.count) * rowHeight + 12
+        let menuHeight = min(maxMenuHeight, max(rowHeight + 12, contentHeight))
 
         ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+            ScrollView(showsIndicators: false) {
+                LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(commands.enumerated()), id: \.element.id) { index, command in
                         Button(action: {
                             onSelect(command)
@@ -28,7 +29,9 @@ struct SlashCommandMenu: View {
                         .id(command.id)
                     }
                 }
+                .padding(6)
             }
+            .scrollIndicators(.never)
             .frame(height: menuHeight)
             .onAppear {
                 scrollToSelectedCommand(with: proxy)
@@ -41,13 +44,20 @@ struct SlashCommandMenu: View {
             }
         }
         .frame(width: 280)
-        .background(Color.white)
-        .cornerRadius(8)
-        .shadow(color: Color.black.opacity(0.12), radius: 12, x: 0, y: 4)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color(hex: "E8E8E8"), lineWidth: 1)
+        .background(
+            VibrantSurface(
+                material: .popover,
+                blendingMode: .withinWindow,
+                tint: AppTheme.surfaceElevated,
+                tintOpacity: 0.93
+            )
         )
+        .clipShape(RoundedRectangle(cornerRadius: 11))
+        .overlay(
+            RoundedRectangle(cornerRadius: 11)
+                .stroke(AppTheme.borderStrong, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.22), radius: 22, x: 0, y: 8)
     }
 
     private func scrollToSelectedCommand(with proxy: ScrollViewProxy) {
@@ -64,55 +74,53 @@ struct SlashCommandMenu: View {
 struct SlashCommandRow: View {
     let command: SlashCommand
     let isSelected: Bool
+    @ObservedObject private var settings = ShortcutSettings.shared
 
     var body: some View {
-        HStack(spacing: 12) {
+        let lang = settings.appLanguage
+        HStack(spacing: 10) {
             Image(systemName: command.icon)
-                .font(.system(size: 16, weight: .regular))
-                .foregroundColor(isSelected ? Color(hex: "7C9885") : Color(hex: "666666"))
-                .frame(width: 20, height: 20)
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundColor(isSelected ? AppTheme.accent : AppTheme.textMuted)
+                .frame(width: 24, height: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(isSelected ? AppTheme.accentSoft : AppTheme.surfaceInput)
+                )
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(command.title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(isSelected ? Color(hex: "2C2C2C") : Color(hex: "444444"))
+            VStack(alignment: .leading, spacing: 1.5) {
+                Text(command.localizedTitle(for: lang))
+                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
+                    .foregroundColor(AppTheme.textPrimary)
 
-                Text(command.description)
-                    .font(.system(size: 11, weight: .regular))
-                    .foregroundColor(Color(hex: "999999"))
+                Text(command.localizedDescription(for: lang))
+                    .font(.system(size: 10.5, weight: .regular))
+                    .foregroundColor(AppTheme.textMuted)
+                    .lineLimit(1)
             }
 
-            Spacer()
+            Spacer(minLength: 6)
 
             Text("/\(command.trigger)")
-                .font(.system(size: 11, weight: .regular))
-                .foregroundColor(Color(hex: "AAAAAA"))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(Color(hex: "F5F5F5"))
-                .cornerRadius(4)
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .foregroundColor(AppTheme.textMuted)
+                .padding(.horizontal, 5.5)
+                .padding(.vertical, 2)
+                .background(
+                    RoundedRectangle(cornerRadius: 4.5)
+                        .fill(AppTheme.surfaceInput)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 4.5)
+                                .stroke(AppTheme.borderSubtle, lineWidth: 1)
+                        )
+                )
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(isSelected ? Color(hex: "7C9885").opacity(0.08) : Color.clear)
-    }
-}
-
-#Preview {
-    VStack(spacing: 20) {
-        SlashCommandMenu(
-            commands: SlashCommand.allCommands,
-            selectedIndex: 0,
-            onSelect: { _ in }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(isSelected ? AppTheme.surfaceSelected : Color.clear)
         )
-
-        SlashCommandMenu(
-            commands: SlashCommand.filter(by: "h"),
-            selectedIndex: 1,
-            onSelect: { _ in }
-        )
+        .animation(AppMotion.quick, value: isSelected)
     }
-    .padding()
-    .frame(width: 400, height: 600)
-    .background(Color(hex: "FAF9F6"))
 }

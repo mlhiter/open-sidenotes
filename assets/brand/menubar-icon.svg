@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18" role="img" aria-labelledby="title">
+  <title id="title">Open Sidenotes Menu Bar Template Icon</title>
+  <!-- Monochrome macOS menu bar template icon echoing Concept A (host window + floating right side sheet) -->
+  <g fill="#000000">
+    <!-- Left host window outline -->
+    <path d="M 8.2 3.2 H 3.7 A 2.2 2.2 0 0 0 1.5 5.4 V 12.6 A 2.2 2.2 0 0 0 3.7 14.8 H 8.2 V 13.4 H 3.7 A 0.8 0.8 0 0 1 2.9 12.6 V 5.4 A 0.8 0.8 0 0 1 3.7 4.6 H 8.2 Z"/>
+    <!-- Right elevated floating note sheet with two clean carved lines -->
+    <path fill-rule="evenodd" d="M 11.4 1.8 H 14.5 A 2 2 0 0 1 16.5 3.8 V 14.2 A 2 2 0 0 1 14.5 16.2 H 11.4 A 2 2 0 0 1 9.4 14.2 V 3.8 A 2 2 0 0 1 11.4 1.8 Z M 11.5 5.4 H 14.5 A 0.65 0.65 0 0 1 14.5 6.7 H 11.5 A 0.65 0.65 0 0 1 11.5 5.4 Z M 11.5 8.1 H 13.6 A 0.65 0.65 0 0 1 13.6 9.4 H 11.5 A 0.65 0.65 0 0 1 11.5 8.1 Z"/>
+  </g>
+</svg>

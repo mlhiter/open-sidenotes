@@ -2,7 +2,7 @@ import AppKit
 
 class CustomScroller: NSScroller {
     override class func scrollerWidth(for controlSize: NSControl.ControlSize, scrollerStyle: NSScroller.Style) -> CGFloat {
-        return 14
+        return 10
     }
 
     override class var isCompatibleWithOverlayScrollers: Bool {
@@ -18,14 +18,19 @@ class CustomScroller: NSScroller {
 
     override func drawKnob() {
         var knobRect = rect(for: .knob)
-
         guard knobRect.width > 0 && knobRect.height > 0 else { return }
 
-        knobRect = knobRect.insetBy(dx: 0, dy: 2)
+        knobRect = knobRect.insetBy(dx: 2, dy: 3)
+        guard knobRect.width > 0 && knobRect.height > 0 else { return }
 
-        let knobPath = NSBezierPath(roundedRect: knobRect, xRadius: 3, yRadius: 3)
-
-        let knobColor = NSColor(red: 0.486, green: 0.596, blue: 0.522, alpha: 0.4)
+        let radius = knobRect.width / 2
+        let knobPath = NSBezierPath(roundedRect: knobRect, xRadius: radius, yRadius: radius)
+        let knobColor = AppTheme.dynamicNSColor(
+            lightHex: "1C1917",
+            darkHex: "E2E8F0",
+            lightAlpha: 0.20,
+            darkAlpha: 0.22
+        )
         knobColor.setFill()
         knobPath.fill()
     }

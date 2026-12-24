@@ -80,7 +80,31 @@ It defines product direction, implementation guardrails, and delivery standards.
 - No obvious regression in the Notes-first flow.
 - Documentation is updated when behavior or conventions changed.
 
+## Changelog Maintenance
+
+- Whenever adding, modifying, or fixing user-visible behavior, update `open-sidenotes/Resources/changelog.json` in the same task without waiting for a reminder. Pure internal refactors, tests, or build/config adjustments without user-facing impact do not need new entries.
+- Write concise, user-facing Simplified Chinese describing what was added (`新增`), improved (`优化`), or fixed (`修复`). Do not copy raw git commit messages or internal class/API names.
+- Keep editions ordered newest-first with one edition per editorial date (`YYYY-MM-DD`). Same-day updates merge into that day's edition and bump its `id` revision (e.g., `-r2`, `-r3`) so the unread dot triggers again without clearing user storage. New days prepend a new edition without redating or copying older editions.
+- Historical editions retain their `date`, `id`, `title`, and `changes` untouched. Never store `dateLabel` in data; the UI derives display labels from `date` and position (only the first edition shows `本次更新 · YYYY.MM.DD`).
+- After editing `open-sidenotes/Resources/changelog.json`, run `node --test scripts/changelog.test.mjs scripts/release-changelog.test.mjs` and the Xcode unit tests to verify history preservation, ordering, uniqueness, and read-marker rules.
+
 ## Living Document
 
 - Update this file when priorities shift or new recurring constraints emerge.
 - Keep guidance practical and enforceable; remove stale rules quickly.
+
+<!-- BEGIN brain.md -->
+## Project Brain
+
+This project keeps a **Project Brain**: a persistent memory layer of its durable decisions, requirements, and constraints. Read `./BRAIN.md` for the full read/write contract.
+
+Maintain the brain as part of normal coding work — not as a separate task. While discussing or implementing features:
+- **Start of a task:** load relevant context with the `brain` CLI (`list-pages`, `read-page`, `read-root`). Prefer a narrow read over scanning everything.
+- **When a decision, requirement, constraint, or durable insight settles** (in chat or while coding): capture it immediately via the `brain` CLI. Do not wait to be asked and do not batch it for later.
+- **Pure implementation with no new decision:** do not write to the brain.
+- **When overturning a prior conclusion:** update the page (`update-truth` and/or `append-timeline` with `kind: reversal`, or `archive-page`).
+- Only store what will still matter in six months and is hard to reconstruct from the code alone.
+- All reads and writes go through the `brain` CLI — never hand-edit brain files.
+
+The brain skills (`brain-setup`, `brain-page`, `brain-ingest`, `brain-bootstrap`) are installed in your global skills directory. Prefer `brain init` to scaffold a new project.
+<!-- END brain.md -->

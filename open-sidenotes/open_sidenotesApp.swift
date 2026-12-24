@@ -1,5 +1,4 @@
-
-
+import AppKit
 import SwiftUI
 
 @main
@@ -16,9 +15,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var windowController: SideNotesWindowController?
     var onboardingWindowController: OnboardingWindowController?
     var settingsWindowController: SettingsWindowController?
+    var changelogWindowController: ChangelogWindowController?
     var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        ShortcutSettings.shared.applyAppearance()
         updateDockIconVisibility()
         setupMenuBar()
 
@@ -47,6 +48,30 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             name: .openSettingsWindow,
             object: nil
         )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleOpenChangelog),
+            name: .openChangelogWindow,
+            object: nil
+        )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleLanguageChanged),
+            name: .languageChanged,
+            object: nil
+        )
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard let action = AppURLAction.parse(url) else { continue }
+            windowController?.showWindow()
+            Task { @MainActor in
+                AppURLActionRouter.shared.dispatch(action)
+            }
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -73,12 +98,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
 
             if self.settingsWindowController == nil {
-                self.settingsWindowController = SettingsWindowController { [weak self] in
-                    guard let self = self else { return }
+                self.settingsWindowController = SettingsWindowController {
                     DispatchQueue.main.async {
-                        self.windowController?.window?.contentView = NSHostingView(
-                            rootView: ContentView()
-                        )
+                        NotificationCenter.default.post(name: .flushActiveNoteDraft, object: nil)
+                        NotificationCenter.default.post(name: .storageDirectoryChanged, object: nil)
                     }
                 }
             }
@@ -90,8 +113,29 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         showSettings()
     }
 
+    func showChangelog() {
+        Task { @MainActor [weak self] in
+            guard let self = self else {
+                return
+            }
+
+            if self.changelogWindowController == nil {
+                self.changelogWindowController = ChangelogWindowController()
+            }
+            self.changelogWindowController?.show()
+        }
+    }
+
+    @objc private func handleOpenChangelog() {
+        showChangelog()
+    }
+
     @objc private func dockIconSettingChanged() {
         updateDockIconVisibility()
+    }
+
+    @objc private func handleLanguageChanged() {
+        rebuildStatusMenu()
     }
 
     private func updateDockIconVisibility() {
@@ -112,29 +156,53 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
         if let button = statusItem?.button {
-            button.image = NSImage(systemSymbolName: "note.text", accessibilityDescription: "Open Sidenotes")
+            if let menuBarIcon = NSImage(named: NSImage.Name("MenuBarIcon")) {
+                menuBarIcon.isTemplate = true
+                menuBarIcon.size = NSSize(width: 18, height: 18)
+                menuBarIcon.accessibilityDescription = "Open Sidenotes"
+                button.image = menuBarIcon
+            } else {
+                button.image = NSImage(systemSymbolName: "note.text", accessibilityDescription: "Open Sidenotes")
+            }
         }
 
+        rebuildStatusMenu()
+    }
+
+    private func rebuildStatusMenu() {
+        let lang = ShortcutSettings.shared.appLanguage
         let menu = NSMenu()
 
         menu.addItem(NSMenuItem(
-            title: "Toggle Window",
+            title: L10n.text("Toggle Window", zh: "显示 / 隐藏侧边栏", language: lang),
             action: #selector(toggleWindow),
+            keyEquivalent: ""
+        ))
+
+        menu.addItem(NSMenuItem(
+            title: L10n.text("Append Clipboard to Today", zh: "将剪贴板追加到今日笔记", language: lang),
+            action: #selector(appendClipboardToToday),
             keyEquivalent: ""
         ))
 
         menu.addItem(NSMenuItem.separator())
 
         menu.addItem(NSMenuItem(
-            title: "Settings...",
+            title: L10n.text("Settings...", zh: "设置...", language: lang),
             action: #selector(openSettings),
             keyEquivalent: ","
+        ))
+
+        menu.addItem(NSMenuItem(
+            title: L10n.text("Changelog...", zh: "更新日志...", language: lang),
+            action: #selector(openChangelog),
+            keyEquivalent: ""
         ))
 
         menu.addItem(NSMenuItem.separator())
 
         menu.addItem(NSMenuItem(
-            title: "Quit Sidenotes",
+            title: L10n.text("Quit Open Sidenotes", zh: "退出 Open Sidenotes", language: lang),
             action: #selector(quitApp),
             keyEquivalent: "q"
         ))
@@ -146,8 +214,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         windowController?.toggleWindow()
     }
 
+    @objc private func appendClipboardToToday() {
+        let clipboardText = NSPasteboard.general.string(forType: .string)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        windowController?.showWindow()
+        Task { @MainActor in
+            AppURLActionRouter.shared.dispatch(.daily(append: clipboardText?.isEmpty == false ? clipboardText : nil))
+        }
+    }
+
     @objc private func openSettings() {
         showSettings()
+    }
+
+    @objc private func openChangelog() {
+        showChangelog()
     }
 
     @objc private func quitApp() {

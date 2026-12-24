@@ -1,5 +1,5 @@
-import SwiftUI
 import Carbon
+import SwiftUI
 
 struct ShortcutRecorderView: View {
     @Binding var shortcut: KeyboardShortcut?
@@ -79,10 +79,15 @@ class KeyRecorderButton: NSView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
 
-        if let trackingArea = trackingArea {
+        if let trackingArea {
             removeTrackingArea(trackingArea)
         }
 
@@ -93,7 +98,7 @@ class KeyRecorderButton: NSView {
             userInfo: nil
         )
 
-        if let trackingArea = trackingArea {
+        if let trackingArea {
             addTrackingArea(trackingArea)
         }
     }
@@ -101,40 +106,47 @@ class KeyRecorderButton: NSView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
 
-        let bgColor: NSColor = isRecording ? NSColor(hex: "E8F5E9") : NSColor(hex: "F5F5F5")
+        let bgColor: NSColor = isRecording
+            ? AppTheme.editorCodeBlockHeaderBackground
+            : AppTheme.editorInputBackground
         bgColor.setFill()
         let bgPath = NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6)
         bgPath.fill()
 
         if isRecording {
-            NSColor(hex: "7C9885").setStroke()
+            AppTheme.editorCaret.setStroke()
             let strokePath = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 6, yRadius: 6)
-            strokePath.lineWidth = 2
+            strokePath.lineWidth = 1.8
+            strokePath.stroke()
+        } else {
+            AppTheme.editorCodeBlockBorder.setStroke()
+            let strokePath = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
+            strokePath.lineWidth = 1
             strokePath.stroke()
         }
 
         let textRect = NSRect(x: 12, y: 0, width: bounds.width - 40, height: bounds.height)
         let text: String
         let textColor: NSColor
-        let fontSize: CGFloat = 12
         let fontWeight: NSFont.Weight
+        let lang = ShortcutSettings.shared.appLanguage
 
         if isRecording {
-            text = "Press keys..."
-            textColor = NSColor(hex: "666666")
-            fontWeight = .regular
+            text = L10n.text("Press keys...", zh: "请按下快捷键...", language: lang)
+            textColor = AppTheme.editorCodeBlockHeaderText
+            fontWeight = .medium
         } else if let shortcut = currentShortcut {
             text = shortcut.description
-            textColor = NSColor(hex: "2C2C2C")
+            textColor = AppTheme.editorText
             fontWeight = .medium
         } else {
-            text = "Click to record"
-            textColor = NSColor(hex: "999999")
+            text = L10n.text("Click to record", zh: "点击录制", language: lang)
+            textColor = AppTheme.editorCompletedTask
             fontWeight = .regular
         }
 
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: fontSize, weight: fontWeight),
+            .font: NSFont.systemFont(ofSize: 12, weight: fontWeight),
             .foregroundColor: textColor
         ]
 
@@ -152,7 +164,9 @@ class KeyRecorderButton: NSView {
                 height: clearSize
             )
 
-            let clearColor = isHoveringClear ? NSColor(hex: "999999") : NSColor(hex: "CCCCCC")
+            let clearColor = isHoveringClear
+                ? AppTheme.dynamicNSColor(lightHex: "5B5750", darkHex: "9CA6B5")
+                : AppTheme.dynamicNSColor(lightHex: "B5AFA5", darkHex: "4A5463")
             clearColor.setFill()
 
             let circlePath = NSBezierPath(ovalIn: clearButtonRect)
@@ -163,10 +177,10 @@ class KeyRecorderButton: NSView {
             let xCenter = clearButtonRect.midX
             let yCenter = clearButtonRect.midY
             let xPath = NSBezierPath()
-            xPath.move(to: NSPoint(x: xCenter - xSize/2, y: yCenter - xSize/2))
-            xPath.line(to: NSPoint(x: xCenter + xSize/2, y: yCenter + xSize/2))
-            xPath.move(to: NSPoint(x: xCenter + xSize/2, y: yCenter - xSize/2))
-            xPath.line(to: NSPoint(x: xCenter - xSize/2, y: yCenter + xSize/2))
+            xPath.move(to: NSPoint(x: xCenter - xSize / 2, y: yCenter - xSize / 2))
+            xPath.line(to: NSPoint(x: xCenter + xSize / 2, y: yCenter + xSize / 2))
+            xPath.move(to: NSPoint(x: xCenter + xSize / 2, y: yCenter - xSize / 2))
+            xPath.line(to: NSPoint(x: xCenter - xSize / 2, y: yCenter + xSize / 2))
             xPath.lineWidth = 1.5
             xPath.stroke()
         }
@@ -228,23 +242,5 @@ class KeyRecorderButton: NSView {
         if carbonModifiers != 0 {
             onKeyRecorded?(event.keyCode, carbonModifiers)
         }
-    }
-}
-
-extension NSColor {
-    convenience init(hex: String) {
-        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-        var int: UInt64 = 0
-        Scanner(string: hex).scanHexInt64(&int)
-        let r, g, b: UInt64
-        r = (int >> 16) & 0xFF
-        g = (int >> 8) & 0xFF
-        b = int & 0xFF
-        self.init(
-            red: CGFloat(r) / 255,
-            green: CGFloat(g) / 255,
-            blue: CGFloat(b) / 255,
-            alpha: 1
-        )
     }
 }

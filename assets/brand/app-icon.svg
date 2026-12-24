@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">Open Sidenotes App Icon</title>
+  <defs>
+    <!-- Apple macOS Squircle clip path (824x824 centered at 512,512) -->
+    <clipPath id="squircle-clip">
+      <path d="M 360 100 H 664 C 786 100 847 100 885.5 138.5 C 924 177 924 238 924 360 V 664 C 924 786 924 847 885.5 885.5 C 847 924 786 924 664 924 H 360 C 238 924 177 924 138.5 885.5 C 100 847 100 786 100 664 V 360 C 100 238 100 177 138.5 138.5 C 177 100 238 100 360 100 Z"/>
+    </clipPath>
+
+    <filter id="icon-shadow" x="-15%" y="-12%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#052623" flood-opacity="0.30"/>
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#052623" flood-opacity="0.18"/>
+    </filter>
+
+    <filter id="sheet-shadow" x="-30%" y="-12%" width="150%" height="130%">
+      <feDropShadow dx="-24" dy="18" stdDeviation="28" flood-color="#042421" flood-opacity="0.40"/>
+      <feDropShadow dx="-6" dy="6" stdDeviation="8" flood-color="#042421" flood-opacity="0.22"/>
+    </filter>
+
+    <linearGradient id="pine-bg" x1="160" y1="100" x2="880" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E8C81"/>
+      <stop offset="48%" stop-color="#0F6C65"/>
+      <stop offset="100%" stop-color="#083F3B"/>
+    </linearGradient>
+
+    <radialGradient id="top-glow" cx="300" cy="180" r="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#76EFE3" stop-opacity="0.28"/>
+      <stop offset="58%" stop-color="#38BDB2" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#083F3B" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="glass-pane" x1="176" y1="224" x2="620" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E6FAF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#A7E3DC" stop-opacity="0.07"/>
+    </linearGradient>
+
+    <linearGradient id="warm-paper" x1="504" y1="168" x2="846" y2="856" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="55%" stop-color="#FAF7F1"/>
+      <stop offset="100%" stop-color="#EFE9DC"/>
+    </linearGradient>
+
+    <linearGradient id="teal-accent" x1="566" y1="274" x2="742" y2="306" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#22A397"/>
+    </linearGradient>
+
+    <linearGradient id="rim-light" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="22%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="85%" stop-color="#000000" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.24"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base macOS Squircle -->
+  <g filter="url(#icon-shadow)">
+    <path d="M 360 100 H 664 C 786 100 847 100 885.5 138.5 C 924 177 924 238 924 360 V 664 C 924 786 924 847 885.5 885.5 C 847 924 786 924 664 924 H 360 C 238 924 177 924 138.5 885.5 C 100 847 100 786 100 664 V 360 C 100 238 100 177 138.5 138.5 C 177 100 238 100 360 100 Z" fill="url(#pine-bg)"/>
+  </g>
+
+  <g clip-path="url(#squircle-clip)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#top-glow)"/>
+
+    <!-- Recessed frosted host workspace card -->
+    <rect x="176" y="226" width="520" height="572" rx="64" fill="url(#glass-pane)" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="3"/>
+    <rect x="236" y="298" width="160" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.18"/>
+    <rect x="236" y="352" width="212" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.11"/>
+    <rect x="236" y="390" width="176" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.08"/>
+
+    <!-- Floating Warm Paper Sidenote Sheet -->
+    <g filter="url(#sheet-shadow)">
+      <rect x="494" y="168" width="356" height="688" rx="62" fill="url(#warm-paper)"/>
+      <rect x="495.5" y="169.5" width="353" height="685" rx="60.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.88" stroke-width="3"/>
+    </g>
+
+    <!-- Tactile edge-resize grabber pill -->
+    <rect x="520" y="454" width="11" height="116" rx="5.5" fill="#0F766E" fill-opacity="0.22"/>
+
+    <!-- Minimal editorial Markdown typography strokes -->
+    <rect x="568" y="268" width="178" height="32" rx="16" fill="url(#teal-accent)"/>
+
+    <circle cx="582" cy="378" r="14" fill="#179488"/>
+    <rect x="614" y="366" width="166" height="24" rx="12" fill="#C7BFB2"/>
+
+    <circle cx="582" cy="448" r="14" fill="#179488" fill-opacity="0.58"/>
+    <rect x="614" y="436" width="134" height="24" rx="12" fill="#D5CEC2"/>
+
+    <rect x="568" y="522" width="212" height="4" rx="2" fill="#E4DED3"/>
+
+    <rect x="568" y="574" width="194" height="22" rx="11" fill="#DCD6CA"/>
+    <rect x="568" y="628" width="144" height="22" rx="11" fill="#E4DED3"/>
+
+    <!-- Outer squircle glass rim highlight -->
+    <path d="M 360 102 H 664 C 785 102 846 102 884 140 C 922 178 922 239 922 360 V 664 C 922 785 922 846 884 884 C 846 922 785 922 664 922 H 360 C 239 922 178 922 140 884 C 102 846 102 785 102 664 V 360 C 102 239 102 178 140 140 C 178 102 239 102 360 102 Z" fill="none" stroke="url(#rim-light)" stroke-width="4"/>
+  </g>
+</svg>

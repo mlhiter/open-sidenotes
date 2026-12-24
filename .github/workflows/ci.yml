@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  changelog-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run changelog validation tests
+        run: node --test scripts/changelog.test.mjs scripts/release-changelog.test.mjs
+
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve Swift Packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project open-sidenotes.xcodeproj \
+            -scheme open-sidenotes
+
+      - name: Build and Run Unit Tests
+        run: |
+          xcodebuild test \
+            -project open-sidenotes.xcodeproj \
+            -scheme open-sidenotes \
+            -destination 'platform=macOS' \
+            -only-testing:open-sidenotesTests \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO

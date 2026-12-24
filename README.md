@@ -4,10 +4,10 @@
 
 # Open Sidenotes
 
-**A minimal, elegant side panel for quick note-taking on macOS**
+**A minimal, local-first side panel for fast Markdown note-taking on macOS**
 
-[![macOS](https://img.shields.io/badge/macOS-11.0+-black?style=flat-square&logo=apple)](https://www.apple.com/macos/)
-[![Swift](https://img.shields.io/badge/Swift-5.9-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
+[![macOS](https://img.shields.io/badge/macOS-14.0+-black?style=flat-square&logo=apple)](https://www.apple.com/macos/)
+[![Swift](https://img.shields.io/badge/Swift-5%20%2F%206-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/mlhiter/open-sidenotes?style=flat-square)](https://github.com/mlhiter/open-sidenotes/releases)
 
@@ -23,17 +23,18 @@
 
 ## Features
 
-- **Edge Activation** — Move your mouse to the right edge of the screen to reveal the notes panel
-- **Keyboard Shortcut** — Toggle window with customizable global shortcut (default: ⌘⌃Space)
-- **Live Markdown** — Typora-style editing with real-time rendering while preserving source syntax
-- **Auto Save** — Your notes are automatically saved as you type
-- **Smart Auto-Hide** — Configurable auto-hide when mouse exits (0-3s delay)
-- **Session Restore** — Automatically reopens your last note on launch
-- **In-App Updates** — Automatic update checking with one-click download from GitHub Releases
-- **Customizable Settings** — Control Dock icon, storage location, and window behavior
-- **Lightweight** — Native SwiftUI app with minimal resource usage
-- **Always Available** — Works across all spaces and during full-screen apps
-- **Local Storage** — Notes stored as Markdown files in customizable directory
+- **Unified Live Markdown Editor (`swift-markdown` AST)** — Typora-style live rendering that never mutates your underlying Markdown source:
+  - Headings, bold, italic, strikethrough, quotes, horizontal rules, inline code, links, and syntax-highlighted fenced code blocks with one-click copy
+  - Clickable `- [ ]` / `- [x]` checkboxes (or `⌘⇧T`), smart list/quote Enter continuation, `Tab` / `⇧Tab` indentation, and smart URL-on-selection paste
+  - Full in-note Find & Replace (`⌘F`) with live match highlighting, jump-to-match scrolling, and undo-safe replacement
+  - Paste (`⌘V`) or drag local images into `assets/` with inline previews and click-to-zoom lightbox
+  - Native macOS Writing Tools support (macOS 15+)
+- **Multi-Display & Flexible Side Panel** — Slides out on whichever display your pointer is on; switch between left/right docking, drag the inner edge to resize (340–760px, double-click edge to reset), pin the window open (`⌘⇧P`), or disable edge trigger to use shortcuts only
+- **Full Light / Dark / System Appearance** — Editorial minimalism in warm paper light mode and low-glare charcoal dark mode
+- **Local-First & Live Synced** — Plain `.md` files with YAML front matter, live directory watching so external edits (Obsidian, VS Code, Claude Code, Codex, git, iCloud) sync automatically, plus soft delete to macOS Trash
+- **Fast Organization & Search** — Pin notes to top, filter by `#tags`, full-text search with contextual snippets in Drawer and Quick Open (`⌘J`), and one-key Daily Notes (`⌘D`)
+- **Quick Capture & Automation** — `opensidenotes://` URL scheme (`open`, `new`, `daily`, `note`), menu bar "Append Clipboard to Today", and one-click Copy Markdown / Copy File Path / Reveal in Finder
+- **In-App GitHub Release Updates** — Checks GitHub Releases with in-app DMG download progress and one-click installer launch, plus in-app Changelog viewer
 
 ## Installation
 
@@ -43,7 +44,7 @@ Download the latest release from [GitHub Releases](https://github.com/mlhiter/op
 
 | Chip | Download |
 |------|----------|
-| Apple Silicon (M1/M2/M3) | [open-sidenotes-arm64.dmg](https://github.com/mlhiter/open-sidenotes/releases/latest/download/open-sidenotes-arm64.dmg) |
+| Apple Silicon (M1/M2/M3/M4) | [open-sidenotes-arm64.dmg](https://github.com/mlhiter/open-sidenotes/releases/latest/download/open-sidenotes-arm64.dmg) |
 | Intel | [open-sidenotes-x86_64.dmg](https://github.com/mlhiter/open-sidenotes/releases/latest/download/open-sidenotes-x86_64.dmg) |
 
 ### Build from Source
@@ -54,87 +55,45 @@ cd open-sidenotes
 xcodebuild -project open-sidenotes.xcodeproj -scheme open-sidenotes build
 ```
 
-## Usage
+Run tests:
 
-1. Launch the app — it runs as a menu bar utility
-2. **Show panel**: Move mouse to the right edge OR press `⌘⌃Space`
-3. Start writing in Markdown with live rendering
-4. **Hide panel**: Move to edge again, press shortcut again, or let it auto-hide
-5. Access settings from the menu bar icon
+```bash
+xcodebuild test -project open-sidenotes.xcodeproj -scheme open-sidenotes -destination 'platform=macOS' -only-testing:open-sidenotesTests
+node --test scripts/changelog.test.mjs scripts/release-changelog.test.mjs
+```
 
-### Keyboard Shortcuts
+## Keyboard Shortcuts
 
 | Shortcut | Action |
 |----------|--------|
 | `⌘⌃Space` | Toggle Window (customizable) |
-| `⌘ F` | Find & Replace |
-| `⌘ N` | New Note |
+| `⌘N` | New Note |
+| `⌘J` | Quick Open |
+| `⌘D` | Open or Create Today's Daily Note |
+| `⌘F` | Find & Replace in Note |
+| `⌘⇧T` | Toggle Task Checkbox on Current Line |
+| `⌘⇧P` | Pin / Unpin Side Panel |
+| `⌘,` | Open Settings |
+| `/` | Open Slash Command & Template Menu |
+| `Esc` | Dismiss Topmost Overlay, or Hide Window |
 
-### Settings
+## URL Scheme
 
-Access settings to customize:
-- **Appearance**: Show/hide Dock icon (requires restart)
-- **Storage Location**: Choose where notes are saved
-- **Window Behavior**: Enable auto-hide with custom delay (0-3s)
-- **Keyboard Shortcuts**: Record custom shortcut for window toggle
-- **Software Updates**: Check for updates manually or automatically (daily)
+Automate quick capture from Raycast, Alfred, macOS Shortcuts, or terminal scripts:
 
-### Images
-
-Paste a screenshot with **⌘V** or drag image files from Finder into the note body.
-Dropping files on empty space below the text appends them to the note.
-Each image is copied into `assets/` in your notes folder. The editor inserts an
-editable link such as `![Image](assets/example.png)` and shows a live preview
-directly below each image link. Only local files directly inside `assets/` are previewed.
-
-Keep `assets/` with your Markdown files when moving or backing up notes.
-Removing a link leaves its file in place so undo and other notes can still use it.
-
-### Markdown Support
-
-```markdown
-# Heading 1
-## Heading 2
-
-**bold** and *italic*
-
-`inline code`
-
-- List item
-- Another item
-
-1. Numbered
-2. List
-
-- [ ] Task list (uncompleted)
-- [x] Task list (completed with strikethrough)
+```bash
+open "opensidenotes://open"
+open "opensidenotes://new?title=Scratchpad&content=Hello%20world"
+open "opensidenotes://daily?append=-%20Follow%20up%20with%20design"
+open "opensidenotes://note?title=Roadmap"
 ```
 
 ## Tech Stack
 
-- **SwiftUI** + **AppKit** for native macOS experience
-- **NSTextView** for rich text editing
-- File-based storage with YAML front matter
-- Zero external dependencies
-
-## Contributing
-
-Contributions are welcome! Feel free to:
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing`)
-5. Open a Pull Request
+- **SwiftUI** + **AppKit (`NSTextView`)** for native macOS ergonomics
+- **Swift Package Manager**: [`swift-markdown`](https://github.com/swiftlang/swift-markdown) (CommonMark + GFM AST) and [`HighlighterSwift`](https://github.com/smittytone/HighlighterSwift) (code syntax highlighting)
+- Local `.md` storage with YAML front matter and live filesystem watching
 
 ## License
 
 [MIT](LICENSE) © mlhiter
-
----
-
-<div align="center">
-
-**[Report Bug](https://github.com/mlhiter/open-sidenotes/issues)** · **[Request Feature](https://github.com/mlhiter/open-sidenotes/issues)**
-
-</div>

@@ -62,6 +62,27 @@ jobs:
       contents: write
 
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate and generate release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          node --test scripts/changelog.test.mjs scripts/release-changelog.test.mjs
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '.[] | {tag_name, published_at, draft} | @json' > releases.jsonl
+          node scripts/release-changelog.mjs \
+            --tag "${GITHUB_REF_NAME}" \
+            --repository "${GITHUB_REPOSITORY}" \
+            --releases releases.jsonl > release-notes.md
+
       - name: Download ARM artifact
         uses: actions/download-artifact@v4
         with:
@@ -75,7 +96,7 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release-notes.md
           files: |
             open-sidenotes-arm64.dmg
             open-sidenotes-x86_64.dmg
-          generate_release_notes: true

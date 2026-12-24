@@ -8,7 +8,7 @@ class OnboardingWindowController: NSWindowController {
         self.onComplete = onComplete
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 600, height: 560),
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 550),
             styleMask: [.borderless, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -26,9 +26,9 @@ class OnboardingWindowController: NSWindowController {
             self?.close()
         }
         let hostingView = NSHostingView(rootView: onboardingView)
-        hostingView.frame = NSRect(x: 0, y: 0, width: 600, height: 560)
+        hostingView.frame = NSRect(x: 0, y: 0, width: 600, height: 550)
         hostingView.wantsLayer = true
-        hostingView.layer?.cornerRadius = 12
+        hostingView.layer?.cornerRadius = 14
         hostingView.layer?.masksToBounds = true
         window.contentView = hostingView
     }
